@@ -1,0 +1,17 @@
+# 데이터: 원본(DROID)은 repo 바깥, 중간 산출물은 code/로 다시 만들 수 있음
+derived/
+*.npz
+*.parquet
+
+# 원래 장소 이름(주소)이 들어 있는 요약 파일
+figures/summary_*.txt
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

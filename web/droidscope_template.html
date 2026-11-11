@@ -1,0 +1,932 @@
+<title>DROIDScope 탐색기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: 실험 장비 패널 — 위에 고정된 '탐색 집합' 바, 아래로 overview(분포) → filter(자동 필터) → details(barcode·궤적) 순서의 패널 */
+:root {
+  --bg: #f3f3f0; --panel: #ffffff; --ink: #16171a; --ink-2: #4e5056; --ink-3: #85878c;
+  --line: #e2e2dd; --line-2: #c9c9c3; --chip: #eae9e4;
+  --accent: #2a78d6; --accent-soft: #e2edfa; --attn: #eb6834; --attn-soft: #fdebe1;
+  --bc-move: #eeede9; --bc-standby: #f6b08c; --bc-hes: #eb6834; --bc-closed: #2a78d6;
+  --heat-lo: #edf3fa; --heat-hi: #1d5aa8; --warn-lo: #fcefe7; --warn-hi: #b33f0e;
+  --traj: 42,120,214; --hl: #eb6834;
+  --font-sans: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121315; --panel: #1a1b1e; --ink: #ecebe7; --ink-2: #b3b2ad; --ink-3: #85847f;
+    --line: #2b2c30; --line-2: #404146; --chip: #26272b;
+    --accent: #5a9bea; --accent-soft: #1d2a3b; --attn: #f5814f; --attn-soft: #3a241a;
+    --bc-move: #2e3034; --bc-standby: #9a6248; --bc-hes: #f5814f; --bc-closed: #4f95e8;
+    --heat-lo: #1c2533; --heat-hi: #84b6f2; --warn-lo: #2a1f1a; --warn-hi: #f59a6c;
+    --traj: 108,166,238; --hl: #f5814f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121315; --panel: #1a1b1e; --ink: #ecebe7; --ink-2: #b3b2ad; --ink-3: #85847f;
+  --line: #2b2c30; --line-2: #404146; --chip: #26272b;
+  --accent: #5a9bea; --accent-soft: #1d2a3b; --attn: #f5814f; --attn-soft: #3a241a;
+  --bc-move: #2e3034; --bc-standby: #9a6248; --bc-hes: #f5814f; --bc-closed: #4f95e8;
+  --heat-lo: #1c2533; --heat-hi: #84b6f2; --warn-lo: #2a1f1a; --warn-hi: #f59a6c;
+  --traj: 108,166,238; --hl: #f5814f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 56px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { margin: 0; font-weight: 600; text-wrap: balance; }
+.intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-top: 22px; }
+.intro h1 { font-size: 22px; letter-spacing: -0.01em; }
+.intro p { margin: 0; color: var(--ink-2); max-width: 70ch; }
+
+/* 탐색 집합 바 */
+.setbar { background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--line); }
+@media (min-width: 760px) { .setbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; } }
+.setbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.set-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.set-count { font-size: 13px; color: var(--ink-2); margin-left: auto; white-space: nowrap; }
+.set-count b { color: var(--ink); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; color: var(--ink); max-width: 100%; }
+.chip .k { color: var(--ink-3); }
+.chip button { border: 0; background: transparent; color: var(--ink-2); cursor: pointer; width: 22px; height: 22px; border-radius: 999px; font-size: 14px; line-height: 1; }
+.chip button:hover { background: var(--line); color: var(--ink); }
+.chip.empty { background: transparent; border-style: dashed; color: var(--ink-3); padding-right: 10px; }
+
+input[type="search"], select { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 8px; min-width: 0; max-width: 100%; }
+.toolbar select { max-width: min(100%, 260px); }
+input[type="search"] { width: 210px; max-width: 100%; }
+button.btn { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+button.btn:hover { border-color: var(--ink-3); }
+button.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; border: 0; background: var(--panel); color: var(--ink-2); padding: 5px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="range"] { accent-color: var(--accent); width: 140px; vertical-align: middle; }
+
+/* 패널 */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.panel-head h2 { font-size: 16px; }
+.tag { font-family: var(--font-mono); font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; letter-spacing: 0.02em; }
+.panel-head p { margin: 0; color: var(--ink-2); font-size: 13px; flex-basis: 100%; max-width: 90ch; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); min-width: 0; max-width: 100%; }
+.ctl label { white-space: nowrap; }
+.note { font-size: 12px; color: var(--ink-3); margin: 0; max-width: 100ch; }
+.summary { font-size: 13.5px; color: var(--ink); margin: 0; }
+.summary .hl { color: var(--attn); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); align-items: center; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 5px; }
+.sw.dash { background: transparent !important; border: 1.5px dashed var(--line-2); }
+.ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 6px; }
+
+.scroll-x { overflow-x: auto; min-width: 0; }
+svg text { font-family: var(--font-sans); fill: var(--ink-2); }
+svg .mono { font-family: var(--font-mono); }
+.cell { cursor: pointer; }
+.rowlab, .collab { cursor: pointer; }
+.rowlab:hover, .collab:hover { fill: var(--ink); }
+
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; }
+.grid-ab { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .grid2, .grid-ab { grid-template-columns: minmax(0, 1fr); } }
+.subhead { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 0 4px; }
+canvas { display: block; max-width: 100%; }
+.bc-wrap { position: relative; min-width: 0; }
+.panels { display: flex; flex-wrap: wrap; gap: 12px; }
+.sm { flex: 0 0 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sm-title { font: inherit; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; color: var(--ink); }
+.sm-title:hover { border-color: var(--line-2); }
+.sm-title[aria-pressed="true"] { border-color: var(--ink); }
+.sm-title b { font-weight: 600; }
+.sm-title span { display: block; font-size: 12px; color: var(--ink-3); }
+.detail { font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 10px; min-height: 22px; }
+.detail b { color: var(--ink); font-weight: 600; }
+.empty-state { color: var(--ink-3); font-size: 13px; padding: 24px 8px; text-align: center; border: 1px dashed var(--line-2); border-radius: 8px; }
+details summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; max-width: 320px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+.tip .t { font-weight: 600; margin-bottom: 2px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tip .ex { color: var(--ink-3); margin-top: 4px; font-size: 12px; }
+footer.foot { color: var(--ink-3); font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+footer.foot p { margin: 0; max-width: 110ch; }
+footer.foot a { color: var(--accent); }
+@media (max-width: 520px) { .set-count { margin-left: 0; } input[type="search"] { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>DROIDScope 탐색기</h1>
+    <p>DROID 1.0.1 로봇 시연 <span class="num" id="n-total">95,658</span>개를 물체·작업·환경별로 보고, 자동 큐레이션 점수가 무엇을 지우는지 확인해요. 행렬의 칸을 누르면 아래 view가 모두 그 집합으로 바뀝니다.</p>
+  </header>
+
+  <div class="setbar" id="setbar">
+    <div class="setbar-inner">
+      <span class="set-label">탐색 집합</span>
+      <input type="search" id="q" placeholder="지시문 검색 (예: drawer, cup)" aria-label="지시문 검색">
+      <div class="seg" role="group" aria-label="성공 여부" id="succ-seg">
+        <button type="button" data-v="all">전체</button><button type="button" data-v="ok">성공</button><button type="button" data-v="fail">실패</button>
+      </div>
+      <button type="button" class="btn" id="demo-btn" aria-pressed="false" title="2차 발표 그림에 쓴 성공한 서랍 열기 시연 839개">발표 데모 집합</button>
+      <div class="chips" id="chips"></div>
+      <button type="button" class="btn" id="reset-btn">초기화</button>
+      <span class="set-count" id="set-count"></span>
+    </div>
+  </div>
+
+  <section class="panel" id="coverage">
+    <div class="panel-head">
+      <h2>분포와 빈 칸</h2><span class="tag">T1 · T2</span>
+      <p>물체 × 작업 × 환경 중 두 가지를 행과 열로, 나머지 하나는 필터로 봐요. 점선 칸은 시연이 하나도 없는 조합이에요. 색을 품질 지표로 바꾸면 저품질 시연이 몰린 곳이 보여요.</p>
+    </div>
+    <div class="toolbar">
+      <span class="ctl"><label for="mx-row">행</label><select id="mx-row"></select></span>
+      <span class="ctl"><label for="mx-col">열</label><select id="mx-col"></select></span>
+      <span class="ctl"><label for="mx-third" id="mx-third-label">환경</label><select id="mx-third"></select></span>
+      <span class="ctl"><label for="mx-color">색</label><select id="mx-color"></select></span>
+      <span class="ctl"><label for="mx-top">표시 개수</label><select id="mx-top"><option value="12">12</option><option value="20" selected>20</option><option value="30">30</option></select></span>
+      <span class="ctl"><input type="checkbox" id="mx-noinstr"><label for="mx-noinstr">지시문 없는 시연 포함</label></span>
+    </div>
+    <div class="legend" id="mx-legend"></div>
+    <div class="scroll-x" id="mx-box"></div>
+    <p class="note" id="mx-note"></p>
+  </section>
+
+  <section class="panel" id="impact">
+    <div class="panel-head">
+      <h2>자동 필터가 지우는 것</h2><span class="tag">T3 · T5</span>
+      <p>점수 하나로 나쁜 쪽 일부를 지웠을 때, 그룹마다 얼마나 남는지 봐요. 왼쪽 분포만 보면 고르게 지운 것 같지만, 오른쪽처럼 나누면 통째로 사라지는 그룹이 드러나요.</p>
+    </div>
+    <div class="toolbar">
+      <span class="ctl"><label for="c-score">점수</label><select id="c-score"></select></span>
+      <span class="ctl"><label for="c-frac">지울 비율</label><input type="range" id="c-frac" min="0" max="50" step="5" value="30"><span class="num" id="c-frac-v">30%</span></span>
+      <span class="ctl"><label for="c-scope">순위 기준</label><select id="c-scope"><option value="set">이 집합 안에서</option><option value="all">전체 데이터에서</option></select></span>
+      <span class="ctl"><label for="c-group">그룹</label><select id="c-group"></select></span>
+    </div>
+    <p class="summary" id="c-summary"></p>
+    <div class="grid2">
+      <div><p class="subhead" id="c-hist-title">점수 분포</p><div id="c-hist"></div></div>
+      <div><p class="subhead">그룹별 남는 비율</p><div id="c-bars"></div></div>
+    </div>
+    <details id="c-ids">
+      <summary>남길 시연의 episode 번호 보기 (Subset 바구니)</summary>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+        <textarea id="c-ids-text" readonly aria-label="남길 시연 episode 번호"></textarea>
+        <div class="toolbar"><button type="button" class="btn" id="c-copy">번호 복사</button><span class="note" id="c-ids-note"></span></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel" id="episodes">
+    <div class="panel-head">
+      <h2>시연의 시간 구조와 접근 방식</h2><span class="tag">T3 · T4</span>
+      <p>한 줄이 시연 하나예요. 정렬과 묶기를 바꿔 보고, 줄이나 궤적 위에 올리면 서로 강조돼요. 궤적은 잡는 지점을 원점에, 당기는 방향을 왼쪽에 맞췄어요.</p>
+    </div>
+    <div class="grid-ab">
+      <div class="bc-wrap">
+        <div class="toolbar">
+          <span class="ctl"><label for="a-sort">정렬</label><select id="a-sort"></select></span>
+          <button type="button" class="btn" id="a-dir" aria-label="정렬 방향">내림차순</button>
+          <span class="ctl"><label for="a-group">묶기</label><select id="a-group"></select></span>
+          <span class="ctl"><label for="a-align">시간 기준</label><select id="a-align"><option value="rec">녹화 시작</option><option value="motion">움직임 시작</option></select></span>
+          <span class="ctl"><label for="a-rows">행 수</label><select id="a-rows"><option>150</option><option selected>300</option><option>600</option><option>1200</option></select></span>
+        </div>
+        <div class="legend" id="a-legend"></div>
+        <div id="a-box"></div>
+      </div>
+      <div>
+        <div class="toolbar">
+          <span class="ctl"><label for="b-view">보기</label><select id="b-view"><option value="side">옆에서 (x–z)</option><option value="top">위에서 (x–y)</option></select></span>
+          <span class="ctl"><label for="b-k">접근 방식 군집 수</label><select id="b-k"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></span>
+        </div>
+        <div class="panels" id="b-box"></div>
+        <p class="note" id="b-note"></p>
+      </div>
+    </div>
+    <div class="detail" id="detail">줄이나 궤적을 누르면 그 시연의 정보가 여기 나와요.</div>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script id="droid-data" type="application/json">__DATA__</script>
+<script>
+(() => {
+"use strict";
+// ------------------------------------------------------------------ data
+const D = JSON.parse(document.getElementById("droid-data").textContent);
+const N = D.meta.episodes, FPS = D.meta.fps, NAP = D.meta.approach_points || 24;
+function dec(s, T) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }
+const E = {
+  verb: dec(D.ep.verb, Uint8Array), obj: dec(D.ep.obj, Uint8Array), site: dec(D.ep.site, Uint8Array), succ: dec(D.ep.succ, Uint8Array),
+  grasp: dec(D.ep.grasp, Uint8Array), ins: dec(D.ep.ins, Uint16Array),
+};
+function fcol(s, scale) { const a = dec(s, Uint16Array), f = new Float32Array(a.length); for (let i = 0; i < a.length; i++) f[i] = a[i] === 65535 ? NaN : a[i] / scale; return f; }
+const F = { dur: fcol(D.ep.dur, 10), idle: fcol(D.ep.idle, 10000), eff: fcol(D.ep.eff, 10000), jerk: fcol(D.ep.jerk, 100) };
+const FR = {
+  eid: dec(D.fr.eid, Int32Array), off: dec(D.fr.rle_off, Uint32Array), rs: dec(D.fr.rle_s, Uint8Array), rn: dec(D.fr.rle_n, Uint16Array),
+  mode: dec(D.fr.mode, Uint8Array), ang: dec(D.fr.ang, Int16Array), sb: dec(D.fr.sb, Uint16Array), hs: dec(D.fr.hs, Uint16Array), app: dec(D.fr.app, Int16Array),
+};
+const NF = FR.eid.length;
+const frameOf = new Int32Array(N).fill(-1);
+for (let j = 0; j < NF; j++) frameOf[FR.eid[j]] = j;
+const fLen = new Int32Array(NF), fLead = new Int32Array(NF);
+for (let j = 0; j < NF; j++) {
+  let L = 0; for (let r = FR.off[j]; r < FR.off[j + 1]; r++) L += FR.rn[r];
+  fLen[j] = L; fLead[j] = (FR.off[j + 1] > FR.off[j] && FR.rs[FR.off[j]] === 3) ? FR.rn[FR.off[j]] : 0;
+}
+const fAng = j => FR.ang[j] === -32768 ? NaN : FR.ang[j] / 10;
+const fSb = j => FR.sb[j] === 65535 ? NaN : FR.sb[j] / 10;
+const fHs = j => FR.hs[j] === 65535 ? NaN : FR.hs[j] / 10;
+const demoSet = new Uint8Array(N); for (const e of D.demo) demoSet[e] = 1;
+const instrLow = D.instr.map(s => s.toLowerCase());
+let seed = 7; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const TIE = new Float32Array(N); for (let i = 0; i < N; i++) TIE[i] = rnd();
+
+const AX = {
+  obj: { label: "물체", codes: E.obj, names: D.objects, other: "그 밖의 물체" },
+  verb: { label: "작업 (동사)", codes: E.verb, names: D.verbs, other: "그 밖의 동사" },
+  site: { label: "환경 (수집 장소)", codes: E.site, names: D.sites, other: "그 밖의 장소" },
+};
+const SPECIAL = { obj: [0], verb: [0] };          // '(지시문 없음)' 코드
+const VERB_KO = { put: "놓기", move: "옮기기", pick: "집기", remove: "꺼내기·치우기", take: "가져가기", open: "열기", close: "닫기", turn: "돌리기·켜고 끄기",
+  press: "누르기", push: "밀기", wipe: "닦기", pour: "붓기", fold: "접기", slide: "밀어 옮기기", pull: "당기기", hang: "걸기", stack: "쌓기", unfold: "펴기",
+  flip: "뒤집기", stir: "젓기", lift: "들어 올리기", uncover: "덮개 벗기기", cover: "덮기", rotate: "돌리기", unstack: "쌓은 것 내리기", scoop: "뜨기",
+  unhang: "걸린 것 내리기", straighten: "곧게 펴기", twist: "비틀기", empty: "비우기", erase: "지우기", separate: "떼어 놓기" };
+
+const SCORES = {
+  eff: { label: "경로 효율 (낮은 쪽 삭제)", short: "경로 효율", lowBad: true, fmt: v => v.toFixed(2), domain: () => [0, 1] },
+  dur: { label: "시연 길이 (긴 쪽 삭제)", short: "시연 길이", lowBad: false, fmt: v => v.toFixed(1) + " s", unit: "s" },
+  jerk: { label: "jerk (큰 쪽 삭제)", short: "jerk", lowBad: false, fmt: v => v.toFixed(2) },
+  idle: { label: "정지 비율 (큰 쪽 삭제)", short: "정지 비율", lowBad: false, fmt: v => (v * 100).toFixed(0) + "%" },
+};
+const COLORS = {
+  count: { label: "시연 수", kind: "count" },
+  succ: { label: "성공률", kind: "rate", bad: "low", fmt: v => (v * 100).toFixed(0) + "%" },
+  idle: { label: "정지 비율 (중앙값)", kind: "median", src: "idle", bad: "high", fmt: v => (v * 100).toFixed(0) + "%" },
+  eff: { label: "경로 효율 (중앙값)", kind: "median", src: "eff", bad: "low", fmt: v => v.toFixed(2) },
+  jerk: { label: "jerk (중앙값)", kind: "median", src: "jerk", bad: "high", fmt: v => v.toFixed(2) },
+  dur: { label: "시연 길이 (중앙값)", kind: "median", src: "dur", bad: "high", fmt: v => v.toFixed(1) + " s" },
+  nograsp: { label: "잡기 없는 시연 비율", kind: "rate", bad: "high", fmt: v => (v * 100).toFixed(0) + "%" },
+  drop: { label: "자동 필터 삭제율", kind: "rate", bad: "high", fmt: v => (v * 100).toFixed(0) + "%" },
+};
+const SORTS = {
+  idle: { label: "정지 비율", get: (e, j) => F.idle[e] }, sb: { label: "대기 시간", get: (e, j) => fSb(j) }, hs: { label: "작업 중 정지 시간", get: (e, j) => fHs(j) },
+  dur: { label: "시연 길이", get: (e, j) => F.dur[e] }, eff: { label: "경로 효율", get: (e, j) => F.eff[e] }, jerk: { label: "jerk", get: (e, j) => F.jerk[e] },
+  grasp: { label: "잡기 횟수", get: (e, j) => E.grasp[e] }, ang: { label: "접근각", get: (e, j) => fAng(j) }, eid: { label: "episode 번호", get: (e, j) => e },
+};
+const STATE_LABEL = ["이동", "작업 중 정지", "gripper 닫힘", "움직이기 전·끝난 뒤 대기"];
+
+// ------------------------------------------------------------------ state
+const S = {
+  f: { verb: null, obj: null, site: null, succ: "ok", q: "", demo: false, group: null },
+  mx: { row: "obj", col: "verb", color: "count", top: 20, noinstr: false },
+  c: { score: "eff", frac: 0.3, scope: "set", group: "approach" },
+  a: { sort: "idle", desc: true, group: "none", align: "rec", rows: 300 },
+  b: { view: "side", k: 3 },
+  hover: -1, sel: -1,
+};
+const vi = (axis, name) => AX[axis].names.indexOf(name);
+S.f.verb = vi("verb", "open"); S.f.obj = vi("obj", "drawer");
+if (S.f.verb < 0) S.f.verb = null; if (S.f.obj < 0) S.f.obj = null;
+
+// ------------------------------------------------------------------ helpers
+const $ = id => document.getElementById(id);
+const fmtN = n => n.toLocaleString("ko-KR");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function hex2rgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; }
+function median(arr) { const a = arr.filter(v => !Number.isNaN(v)).sort((x, y) => x - y); if (!a.length) return NaN; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+function quantile(sorted, q) { if (!sorted.length) return NaN; const p = (sorted.length - 1) * q, lo = Math.floor(p), hi = Math.ceil(p); return sorted[lo] + (sorted[hi] - sorted[lo]) * (p - lo); }
+function niceTicks(lo, hi, n) { const span = hi - lo; if (!(span > 0)) return [lo]; const step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const err = step0 / mag; const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10)); return out; }
+function trunc(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+function setupCanvas(cv, w, h) { const r = window.devicePixelRatio || 1; cv.width = Math.round(w * r); cv.height = Math.round(h * r); cv.style.width = w + "px"; cv.style.height = h + "px"; const ctx = cv.getContext("2d"); ctx.setTransform(r, 0, 0, r, 0, 0); return ctx; }
+const tip = $("tip");
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.hidden = false;
+  const r = tip.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  let lx = x + 14, ly = y + 14; if (lx + r.width > W - 8) lx = x - r.width - 14; if (ly + r.height > H - 8) ly = y - r.height - 14;
+  tip.style.left = Math.max(8, lx) + "px"; tip.style.top = Math.max(8, ly) + "px";
+}
+function hideTip() { tip.hidden = true; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function row(k, v) { return `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`; }
+
+// ------------------------------------------------------------------ 집합 계산
+let qCache = { q: null, m: null };
+function qMask() {
+  const q = S.f.q.trim().toLowerCase(); if (!q) return null;
+  if (qCache.q === q) return qCache.m;
+  const toks = q.split(/\s+/).filter(Boolean), m = new Uint8Array(instrLow.length);
+  for (let i = 1; i < instrLow.length; i++) { const s = instrLow[i]; let ok = true; for (const t of toks) if (!s.includes(t)) { ok = false; break; } if (ok) m[i] = 1; }
+  qCache = { q, m }; return m;
+}
+function baseMask(except) {                     // 접근 방식 필터를 뺀 집합
+  const m = new Uint8Array(N), qm = qMask(), f = S.f;
+  const useV = f.verb !== null && !except.has("verb"), useO = f.obj !== null && !except.has("obj"), useS = f.site !== null && !except.has("site");
+  for (let i = 0; i < N; i++) {
+    if (useV && E.verb[i] !== f.verb) continue;
+    if (useO && E.obj[i] !== f.obj) continue;
+    if (useS && E.site[i] !== f.site) continue;
+    if (f.succ === "ok" && E.succ[i] !== 1) continue;
+    if (f.succ === "fail" && E.succ[i] !== 0) continue;
+    if (f.demo && !demoSet[i]) continue;
+    if (qm && !qm[E.ins[i]]) continue;
+    m[i] = 1;
+  }
+  return m;
+}
+// 접근 방식 군집 (탐색 집합 안의 궤적 episode로 다시 계산)
+let CL = { key: "", groups: [], gOf: null, meds: [] };
+function clusterKey(base) { let h = 2166136261; for (let j = 0; j < NF; j++) if (base[FR.eid[j]]) h = Math.imul(h ^ j, 16777619); return h + ":" + S.b.k; }
+function appPt(j, p, d) { return FR.app[(j * NAP + p) * 3 + d] / 1000; }
+function cluster(base) {
+  const key = clusterKey(base); if (key === CL.key) return CL;
+  const k = S.b.k, gOf = new Int16Array(NF).fill(-1);
+  const grasp = [], nog = [];
+  for (let j = 0; j < NF; j++) {
+    if (!base[FR.eid[j]]) continue;
+    if (FR.mode[j] === 1) grasp.push(j); else if (E.grasp[FR.eid[j]] === 0) nog.push(j);
+  }
+  const groups = [];
+  const use = Math.min(16, NAP), dim = use * 3;
+  if (grasp.length >= k * 3) {
+    const X = new Float32Array(grasp.length * dim);
+    grasp.forEach((j, r) => { for (let p = 0; p < use; p++) for (let d = 0; d < 3; d++) X[r * dim + p * 3 + d] = appPt(j, NAP - use + p, d); });
+    const lab = kmeans(X, grasp.length, dim, k);
+    const stats = [];
+    for (let c = 0; c < k; c++) {
+      const mem = grasp.filter((_, r) => lab[r] === c);
+      stats.push({ c, mem, ang: median(mem.map(fAng)), z0: median(mem.map(j => appPt(j, 0, 2))) });
+    }
+    const names = new Array(k).fill(null);
+    stats.forEach(s => { if (s.ang < 10) names[s.c] = "아래에서 올려 잡기"; });
+    const rest = stats.filter(s => names[s.c] === null);
+    if (rest.length > 1) { const top = rest.reduce((a, b) => (b.z0 > a.z0 ? b : a)); if (top.z0 > 0.2) names[top.c] = "위에서 내려오기"; }
+    stats.forEach(s => { if (names[s.c] === null) names[s.c] = "앞에서 접근"; });
+    const cnt = {}; names.forEach(n => cnt[n] = (cnt[n] || 0) + 1);
+    const seen = {};
+    stats.slice().sort((a, b) => b.mem.length - a.mem.length).forEach(s => { const n = names[s.c]; if (cnt[n] > 1) { seen[n] = (seen[n] || 0) + 1; names[s.c] = n + " " + seen[n]; } });
+    stats.sort((a, b) => ((names[a.c].startsWith("아래") ? 1 : 0) - (names[b.c].startsWith("아래") ? 1 : 0)) || (b.mem.length - a.mem.length));
+    stats.forEach(s => groups.push({ name: names[s.c], mem: s.mem, ang: s.ang, kind: "grasp" }));
+  } else if (grasp.length) {
+    groups.push({ name: "잡은 시연", mem: grasp, ang: median(grasp.map(fAng)), kind: "grasp" });
+  }
+  if (nog.length) groups.push({ name: "잡기 없음", mem: nog, ang: median(nog.map(fAng)), kind: "nograsp" });
+  groups.forEach((g, gi) => g.mem.forEach(j => gOf[j] = gi));
+  const meds = groups.map(g => {
+    const withPath = g.mem.filter(j => FR.mode[j] > 0); if (!withPath.length) return null;
+    const m = new Float32Array(NAP * 3);
+    for (let p = 0; p < NAP; p++) for (let d = 0; d < 3; d++) m[p * 3 + d] = median(withPath.map(j => appPt(j, p, d)));
+    return m;
+  });
+  CL = { key, groups, gOf, meds };
+  return CL;
+}
+function kmeans(X, n, dim, k) {
+  let best = null, bestI = Infinity; seed = 11;
+  const lab = new Int16Array(n), C = new Float32Array(k * dim), d2 = new Float64Array(n);
+  for (let init = 0; init < 4; init++) {
+    let first = Math.floor(rnd() * n); for (let d = 0; d < dim; d++) C[d] = X[first * dim + d];
+    for (let c = 1; c < k; c++) {
+      let tot = 0;
+      for (let i = 0; i < n; i++) { let mn = Infinity; for (let cc = 0; cc < c; cc++) { let s = 0; for (let d = 0; d < dim; d++) { const t = X[i * dim + d] - C[cc * dim + d]; s += t * t; } if (s < mn) mn = s; } d2[i] = mn; tot += mn; }
+      let r = rnd() * tot, pick = n - 1; for (let i = 0; i < n; i++) { r -= d2[i]; if (r <= 0) { pick = i; break; } }
+      for (let d = 0; d < dim; d++) C[c * dim + d] = X[pick * dim + d];
+    }
+    let inertia = 0;
+    for (let it = 0; it < 60; it++) {
+      let changed = 0; inertia = 0;
+      for (let i = 0; i < n; i++) { let mn = Infinity, a = 0; for (let c = 0; c < k; c++) { let s = 0; for (let d = 0; d < dim; d++) { const t = X[i * dim + d] - C[c * dim + d]; s += t * t; } if (s < mn) { mn = s; a = c; } } if (lab[i] !== a) { lab[i] = a; changed++; } inertia += mn; }
+      const sum = new Float64Array(k * dim), cnt = new Int32Array(k);
+      for (let i = 0; i < n; i++) { const c = lab[i]; cnt[c]++; for (let d = 0; d < dim; d++) sum[c * dim + d] += X[i * dim + d]; }
+      for (let c = 0; c < k; c++) if (cnt[c]) for (let d = 0; d < dim; d++) C[c * dim + d] = sum[c * dim + d] / cnt[c];
+      if (!changed && it > 0) break;
+    }
+    if (inertia < bestI) { bestI = inertia; best = lab.slice(); }
+  }
+  return best;
+}
+// 자동 필터: 점수가 나쁜 쪽부터 frac만큼 지움 (같은 값은 고정된 무작위 순서)
+const dropCache = new Map();
+function dropFlags(mask, score, frac) {
+  const key = mask ? null : score + ":" + frac;
+  if (key && dropCache.has(key)) return dropCache.get(key);
+  const v = F[score], low = SCORES[score].lowBad, idx = [];
+  for (let i = 0; i < N; i++) if ((!mask || mask[i]) && !Number.isNaN(v[i])) idx.push(i);
+  idx.sort((a, b) => (low ? v[a] - v[b] : v[b] - v[a]) || (TIE[a] - TIE[b]));
+  const nd = Math.round(frac * idx.length), drop = new Uint8Array(N);
+  for (let r = 0; r < nd; r++) drop[idx[r]] = 1;
+  const out = { drop, cut: nd ? v[idx[nd - 1]] : NaN, scored: idx.length, nd };
+  if (key) dropCache.set(key, out);
+  return out;
+}
+
+// ------------------------------------------------------------------ 컨트롤
+function fillSelect(sel, items, value) { sel.innerHTML = ""; for (const [v, t] of items) { const o = document.createElement("option"); o.value = v; o.textContent = t; if (String(v) === String(value)) o.selected = true; sel.appendChild(o); } }
+function axisItems() { return Object.entries(AX).map(([k, a]) => [k, a.label]); }
+function thirdAxis() { return ["obj", "verb", "site"].find(k => k !== S.mx.row && k !== S.mx.col); }
+function initControls() {
+  fillSelect($("mx-row"), axisItems(), S.mx.row); fillSelect($("mx-col"), axisItems(), S.mx.col);
+  fillSelect($("mx-color"), Object.entries(COLORS).map(([k, c]) => [k, c.label]), S.mx.color);
+  fillSelect($("c-score"), Object.entries(SCORES).map(([k, s]) => [k, s.label]), S.c.score);
+  fillSelect($("c-group"), [["approach", "접근 방식"], ["site", "환경"], ["obj", "물체"], ["verb", "작업"], ["succ", "성공 여부"]], S.c.group);
+  fillSelect($("a-sort"), Object.entries(SORTS).map(([k, s]) => [k, s.label]), S.a.sort);
+  fillSelect($("a-group"), [["none", "없음"], ["approach", "접근 방식"], ["stop", "정지 유형"], ["site", "환경"], ["drop", "자동 필터 결과"]], S.a.group);
+  const onSel = (id, fn) => $(id).addEventListener("change", e => { fn(e.target.value); render(); });
+  onSel("mx-row", v => { if (v === S.mx.col) S.mx.col = S.mx.row; S.mx.row = v; fillSelect($("mx-col"), axisItems(), S.mx.col); });
+  onSel("mx-col", v => { if (v === S.mx.row) S.mx.row = S.mx.col; S.mx.col = v; fillSelect($("mx-row"), axisItems(), S.mx.row); });
+  onSel("mx-third", v => { S.f[thirdAxis()] = v === "" ? null : +v; });
+  onSel("mx-color", v => S.mx.color = v);
+  onSel("mx-top", v => S.mx.top = +v);
+  $("mx-noinstr").addEventListener("change", e => { S.mx.noinstr = e.target.checked; render(); });
+  onSel("c-score", v => S.c.score = v);
+  $("c-frac").addEventListener("input", e => { S.c.frac = +e.target.value / 100; $("c-frac-v").textContent = e.target.value + "%"; scheduleRender(); });
+  $("c-ids").addEventListener("toggle", () => { if ($("c-ids").open) scheduleRender(); });
+  onSel("c-scope", v => S.c.scope = v);
+  onSel("c-group", v => S.c.group = v);
+  onSel("a-sort", v => S.a.sort = v);
+  $("a-dir").addEventListener("click", () => { S.a.desc = !S.a.desc; render(); });
+  onSel("a-group", v => S.a.group = v);
+  onSel("a-align", v => S.a.align = v);
+  onSel("a-rows", v => S.a.rows = +v);
+  onSel("b-view", v => S.b.view = v);
+  onSel("b-k", v => { S.b.k = +v; S.f.group = null; });
+  let qt = null;
+  $("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { S.f.q = e.target.value; S.f.group = null; render(); }, 220); });
+  $("succ-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.f.succ = b.dataset.v; S.f.group = null; render(); });
+  $("demo-btn").addEventListener("click", () => { S.f.demo = !S.f.demo; if (S.f.demo) { S.f.verb = S.f.obj = S.f.site = null; S.f.succ = "all"; S.f.q = ""; $("q").value = ""; } S.f.group = null; render(); });
+  $("reset-btn").addEventListener("click", () => { Object.assign(S.f, { verb: null, obj: null, site: null, succ: "all", q: "", demo: false, group: null }); $("q").value = ""; S.sel = -1; render(); });
+  $("c-copy").addEventListener("click", () => {
+    const ta = $("c-ids-text");
+    const done = () => { $("c-ids-note").textContent = "복사했어요."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, () => { ta.focus(); ta.select(); $("c-ids-note").textContent = "선택해 두었어요. Ctrl+C로 복사하세요."; });
+    else { ta.focus(); ta.select(); $("c-ids-note").textContent = "선택해 두었어요. Ctrl+C로 복사하세요."; }
+  });
+}
+
+// ------------------------------------------------------------------ 탐색 집합 바
+function renderSetbar(mask, base) {
+  for (const b of $("succ-seg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === S.f.succ));
+  $("demo-btn").setAttribute("aria-pressed", String(S.f.demo));
+  const chips = $("chips"); chips.innerHTML = "";
+  const add = (k, v, clear) => { const c = document.createElement("span"); c.className = "chip"; c.innerHTML = `<span class="k">${esc(k)}</span><span>${esc(trunc(v, 28))}</span>`; const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", k + " 필터 지우기"); b.textContent = "×"; b.addEventListener("click", () => { clear(); render(); }); c.appendChild(b); chips.appendChild(c); };
+  if (S.f.verb !== null) add("작업", AX.verb.names[S.f.verb], () => { S.f.verb = null; S.f.group = null; });
+  if (S.f.obj !== null) add("물체", AX.obj.names[S.f.obj], () => { S.f.obj = null; S.f.group = null; });
+  if (S.f.site !== null) add("환경", AX.site.names[S.f.site], () => { S.f.site = null; S.f.group = null; });
+  if (S.f.demo) add("집합", "발표 데모 (서랍 열기)", () => { S.f.demo = false; S.f.group = null; });
+  if (S.f.group !== null && CL.groups[S.f.group]) add("접근 방식", CL.groups[S.f.group].name, () => { S.f.group = null; });
+  if (!chips.children.length) { const c = document.createElement("span"); c.className = "chip empty"; c.textContent = "필터 없음 · 전체"; chips.appendChild(c); }
+  let n = 0, nf = 0; for (let i = 0; i < N; i++) if (mask[i]) { n++; if (frameOf[i] >= 0) nf++; }
+  $("set-count").innerHTML = `<b class="num">${fmtN(n)}</b>개 episode · 궤적 <span class="num">${fmtN(nf)}</span>개`;
+  return n;
+}
+
+// ------------------------------------------------------------------ 1. 커버리지 행렬
+function renderMatrix() {
+  const R = AX[S.mx.row], C = AX[S.mx.col], third = thirdAxis(), T = AX[third];
+  $("mx-third-label").textContent = T.label;
+  // 세 번째 축 선택지: 현재 다른 필터에서 많은 순
+  const m = baseMask(new Set([S.mx.row, S.mx.col]));
+  const tCount = new Float64Array(T.names.length);
+  const mT = baseMask(new Set([S.mx.row, S.mx.col, third]));
+  for (let i = 0; i < N; i++) if (mT[i]) tCount[T.codes[i]]++;
+  const tOrder = [...tCount.keys()].filter(c => tCount[c] > 0 && (S.mx.noinstr || !(SPECIAL[third] || []).includes(c))).sort((a, b) => tCount[b] - tCount[a]).slice(0, 60);
+  if (S.f[third] !== null && !tOrder.includes(S.f[third])) tOrder.unshift(S.f[third]);
+  fillSelect($("mx-third"), [["", "전체"]].concat(tOrder.map(c => [c, `${T.names[c]} (${fmtN(tCount[c])})`])), S.f[third] === null ? "" : S.f[third]);
+  $("mx-noinstr").checked = S.mx.noinstr;
+
+  const rowTot = new Float64Array(R.names.length), colTot = new Float64Array(C.names.length);
+  const okR = c => S.mx.noinstr || !(SPECIAL[S.mx.row] || []).includes(c), okC = c => S.mx.noinstr || !(SPECIAL[S.mx.col] || []).includes(c);
+  for (let i = 0; i < N; i++) if (m[i] && okR(R.codes[i]) && okC(C.codes[i])) { rowTot[R.codes[i]]++; colTot[C.codes[i]]++; }
+  const top = S.mx.top;
+  const pick = (tot, sel, ok, axis) => { const rare = axis === "site" ? -1 : 2; let o = [...tot.keys()].filter(c => tot[c] > 0 && ok(c) && c !== rare).sort((a, b) => tot[b] - tot[a]); const hasOther = o.length > top || (rare >= 0 && tot[rare] > 0); o = o.slice(0, top); if (sel !== null && sel !== rare && !o.includes(sel) && tot[sel] > 0) o[o.length - 1] = sel; return { codes: o, other: hasOther }; };
+  const rp = pick(rowTot, S.f[S.mx.row], okR, S.mx.row), cp = pick(colTot, S.f[S.mx.col], okC, S.mx.col);
+  const rIdx = new Int16Array(R.names.length).fill(-1), cIdx = new Int16Array(C.names.length).fill(-1);
+  rp.codes.forEach((c, i) => rIdx[c] = i); cp.codes.forEach((c, i) => cIdx[c] = i);
+  const nr = rp.codes.length + (rp.other ? 1 : 0), nc = cp.codes.length + (cp.other ? 1 : 0);
+  const cnt = new Float64Array(nr * nc), aux = new Float64Array(nr * nc), auxN = new Float64Array(nr * nc), vals = S.mx.color in COLORS && COLORS[S.mx.color].kind === "median" ? Array.from({ length: nr * nc }, () => []) : null;
+  const col = COLORS[S.mx.color];
+  const drop = S.mx.color === "drop" ? dropFlags(null, S.c.score, S.c.frac).drop : null;
+  const rT = new Float64Array(nr), cT = new Float64Array(nc);
+  for (let i = 0; i < N; i++) {
+    if (!m[i]) continue;
+    const rc = R.codes[i], cc = C.codes[i]; if (!okR(rc) || !okC(cc)) continue;
+    const ri = rIdx[rc] >= 0 ? rIdx[rc] : (rp.other ? nr - 1 : -1), ci = cIdx[cc] >= 0 ? cIdx[cc] : (cp.other ? nc - 1 : -1);
+    if (ri < 0 || ci < 0) continue;
+    const k = ri * nc + ci; cnt[k]++; rT[ri]++; cT[ci]++;
+    if (col.kind === "rate") {
+      if (S.mx.color === "succ") { if (E.succ[i] < 2) { auxN[k]++; aux[k] += E.succ[i]; } }
+      else if (S.mx.color === "nograsp") { auxN[k]++; aux[k] += E.grasp[i] === 0 ? 1 : 0; }
+      else if (S.mx.color === "drop") { if (!Number.isNaN(F[S.c.score][i])) { auxN[k]++; aux[k] += drop[i]; } }
+    } else if (vals) vals[k].push(F[col.src][i]);
+  }
+  const cellVal = new Float64Array(nr * nc).fill(NaN);
+  for (let k = 0; k < nr * nc; k++) {
+    if (col.kind === "count") cellVal[k] = cnt[k];
+    else if (col.kind === "rate") cellVal[k] = auxN[k] >= 5 ? aux[k] / auxN[k] : NaN;
+    else if (vals) cellVal[k] = vals[k].length >= 5 ? median(vals[k]) : NaN;
+  }
+  // 색 척도
+  const finite = [...cellVal].filter(v => Number.isFinite(v) && (col.kind !== "count" || v > 0));
+  let lo = finite.length ? Math.min(...finite) : 0, hi = finite.length ? Math.max(...finite) : 1;
+  if (col.kind === "rate") { lo = Math.min(lo, 0); hi = Math.max(hi, lo + 1e-6); }
+  const isCount = col.kind === "count";
+  const lo0 = css(isCount ? "--heat-lo" : "--warn-lo"), hi0 = css(isCount ? "--heat-hi" : "--warn-hi");
+  const tOf = v => { if (isCount) return Math.log(v) / Math.log(Math.max(hi, 2)); let t = (v - lo) / ((hi - lo) || 1); return col.bad === "low" ? 1 - t : t; };
+  const colorOf = v => mix(lo0, hi0, Math.max(0, Math.min(1, tOf(v))));
+
+  // 범례
+  const lg = $("mx-legend"); lg.innerHTML = "";
+  const lgL = isCount ? "1" : col.fmt(col.bad === "low" ? hi : lo), lgH = isCount ? fmtN(hi) : col.fmt(col.bad === "low" ? lo : hi);
+  lg.insertAdjacentHTML("beforeend", `<span>${esc(col.label)}: <span class="num">${esc(lgL)}</span><span class="ramp" style="background:linear-gradient(90deg, ${lo0}, ${hi0})"></span><span class="num">${esc(lgH)}</span>${isCount ? " (log)" : " · 진할수록 주의"}</span>`);
+  lg.insertAdjacentHTML("beforeend", `<span><span class="sw dash"></span>시연 0개 (빈 조합)</span>`);
+  if (!isCount) lg.insertAdjacentHTML("beforeend", `<span><span class="sw" style="background:repeating-linear-gradient(45deg, var(--line) 0 2px, transparent 2px 5px)"></span>시연 5개 미만</span>`);
+
+  // 그리기
+  const box = $("mx-box"); box.innerHTML = "";
+  const rowName = i => i < rp.codes.length ? R.names[rp.codes[i]] : R.other, colName = i => i < cp.codes.length ? C.names[cp.codes[i]] : C.other;
+  const W = Math.max(box.clientWidth, 320);
+  const left = Math.min(190, Math.max(96, 7.2 * Math.max(...Array.from({ length: nr }, (_, i) => trunc(rowName(i), 26).length)))), right = 78, topH = 34;
+  const labH = Math.min(120, 12 + 6.2 * Math.max(...Array.from({ length: nc }, (_, i) => trunc(colName(i), 22).length)));
+  const cw = Math.max(20, Math.min(46, (W - left - right) / nc)), ch = 22;
+  const gw = cw * nc, gh = ch * nr, svgW = left + gw + right, svgH = topH + gh + labH;
+  const svg = el("svg", { width: svgW, height: svgH, viewBox: `0 0 ${svgW} ${svgH}`, role: "img", "aria-label": `${R.label} × ${C.label} 시연 분포` }, box);
+  const defs = el("defs", {}, svg);
+  const pat = el("pattern", { id: "hatch", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 5, height: 5, fill: css("--panel") }, pat); el("line", { x1: 0, y1: 0, x2: 0, y2: 5, stroke: css("--line-2"), "stroke-width": 1.4 }, pat);
+  const g = el("g", { transform: `translate(${left},${topH})` }, svg);
+  // 열 합계 막대
+  const cmax = Math.max(...cT, 1);
+  for (let ci = 0; ci < nc; ci++) {
+    const h = (cT[ci] / cmax) * (topH - 8);
+    el("rect", { x: ci * cw + 3, y: -h - 3, width: Math.max(cw - 6, 2), height: h, fill: css("--line-2"), rx: 1 }, g);
+  }
+  const rmax = Math.max(...rT, 1);
+  const selR = S.f[S.mx.row], selC = S.f[S.mx.col];
+  for (let ri = 0; ri < nr; ri++) {
+    const rc = ri < rp.codes.length ? rp.codes[ri] : null;
+    const isSelR = rc !== null && rc === selR;
+    if (isSelR) el("rect", { x: -left, y: ri * ch, width: left + gw + right, height: ch, fill: css("--accent-soft") }, g);
+    const t = el("text", { x: -8, y: ri * ch + ch / 2 + 4, "text-anchor": "end", "font-size": 12, class: rc !== null ? "rowlab" : "", "font-weight": isSelR ? 600 : 400 }, g, trunc(rowName(ri), 26));
+    if (isSelR) t.style.fill = css("--ink");
+    if (rc !== null) t.addEventListener("click", () => { S.f[S.mx.row] = isSelR ? null : rc; S.f.group = null; render(); });
+    const w = (rT[ri] / rmax) * (right - 30);
+    el("rect", { x: gw + 6, y: ri * ch + 5, width: w, height: ch - 10, fill: css("--line-2"), rx: 1 }, g);
+    el("text", { x: gw + 10 + w, y: ri * ch + ch / 2 + 4, "font-size": 10.5, class: "mono" }, g, rT[ri] >= 1000 ? (rT[ri] / 1000).toFixed(rT[ri] >= 10000 ? 0 : 1) + "k" : String(rT[ri]));
+  }
+  for (let ci = 0; ci < nc; ci++) { const cc = ci < cp.codes.length ? cp.codes[ci] : null; if (cc !== null && cc === selC) el("rect", { x: ci * cw, y: -topH, width: cw, height: topH + gh + labH, fill: css("--accent-soft"), "pointer-events": "none" }, g); }
+  const exCache = new Map();
+  for (let ri = 0; ri < nr; ri++) for (let ci = 0; ci < nc; ci++) {
+    const k = ri * nc + ci, v = cellVal[k], n = cnt[k];
+    const x = ci * cw, y = ri * ch;
+    let r;
+    if (n === 0) r = el("rect", { x: x + 2, y: y + 2, width: cw - 4, height: ch - 4, fill: "none", stroke: css("--line-2"), "stroke-dasharray": "3 2", rx: 2 }, g);
+    else if (!Number.isFinite(v)) r = el("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: "url(#hatch)", rx: 2, class: "cell" }, g);
+    else r = el("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: colorOf(v), rx: 2, class: "cell" }, g);
+    const rc = ri < rp.codes.length ? rp.codes[ri] : null, cc = ci < cp.codes.length ? cp.codes[ci] : null;
+    r.addEventListener("mousemove", ev => {
+      let html = `<div class="t">${esc(rowName(ri))} × ${esc(colName(ci))}</div>` + row("시연 수", fmtN(n));
+      if (!isCount) html += row(col.label, Number.isFinite(v) ? col.fmt(v) : (n ? "표본 5개 미만" : "-"));
+      if (S.mx.col === "verb" && cc !== null && VERB_KO[C.names[cc]]) html += `<div class="ex">${esc(C.names[cc])} = ${esc(VERB_KO[C.names[cc]])}</div>`;
+      if (S.mx.row === "verb" && rc !== null && VERB_KO[R.names[rc]]) html += `<div class="ex">${esc(R.names[rc])} = ${esc(VERB_KO[R.names[rc]])}</div>`;
+      if (n > 0 && rc !== null && cc !== null) { const ek = rc + ":" + cc; if (!exCache.has(ek)) exCache.set(ek, examples(m, R.codes, rc, C.codes, cc)); html += `<div class="ex">${exCache.get(ek).map(s => "· " + esc(trunc(s, 60))).join("<br>")}</div>`; }
+      html += n > 0 && rc !== null && cc !== null ? `<div class="ex">눌러서 탐색 집합으로</div>` : "";
+      showTip(html, ev.clientX, ev.clientY);
+    });
+    r.addEventListener("mouseleave", hideTip);
+    if (n > 0 && rc !== null && cc !== null) r.addEventListener("click", () => {
+      const same = S.f[S.mx.row] === rc && S.f[S.mx.col] === cc;
+      S.f[S.mx.row] = same ? null : rc; S.f[S.mx.col] = same ? null : cc; S.f.group = null; hideTip(); render();
+    });
+    if (rc !== null && cc !== null && rc === selR && cc === selC) el("rect", { x: x + 0.5, y: y + 0.5, width: cw - 1, height: ch - 1, fill: "none", stroke: css("--ink"), "stroke-width": 2, rx: 2, "pointer-events": "none" }, g);
+  }
+  for (let ci = 0; ci < nc; ci++) {
+    const cc = ci < cp.codes.length ? cp.codes[ci] : null, isSel = cc !== null && cc === selC;
+    const t = el("text", { transform: `translate(${ci * cw + cw / 2 + 4},${gh + 8}) rotate(-50)`, "text-anchor": "end", "font-size": 12, class: cc !== null ? "collab" : "", "font-weight": isSel ? 600 : 400 }, g, trunc(colName(ci), 22));
+    if (isSel) t.style.fill = css("--ink");
+    if (cc !== null) t.addEventListener("click", () => { S.f[S.mx.col] = isSel ? null : cc; S.f.group = null; render(); });
+  }
+  let empty = 0, total = 0; for (let k = 0; k < nr * nc; k++) { total++; if (!cnt[k]) empty++; }
+  $("mx-note").textContent = `표시한 ${fmtN(total)}칸 중 ${fmtN(empty)}칸이 비어 있어요. 동사·물체는 지시문에서 규칙으로 뽑았고(첫 동사와 그 뒤 명사구의 마지막 명사), 지시문이 없는 시연이 전체의 ${(100 * countSpecial().n / N).toFixed(0)}%이고 그중 ${(100 * countSpecial().fail / Math.max(countSpecial().n, 1)).toFixed(0)}%가 실패 시연이라, 실패 시연은 이 행렬에서 거의 빠져요. 막대는 각 행·열의 시연 수예요.`;
+}
+let _spc = null; function countSpecial() { if (_spc === null) { _spc = { n: 0, fail: 0 }; for (let i = 0; i < N; i++) if (E.verb[i] === 0) { _spc.n++; if (E.succ[i] === 0) _spc.fail++; } } return _spc; }
+function examples(m, rc, rv, cc, cv) {
+  const cnt = new Map();
+  for (let i = 0; i < N; i++) if (m[i] && rc[i] === rv && cc[i] === cv && E.ins[i]) cnt.set(E.ins[i], (cnt.get(E.ins[i]) || 0) + 1);
+  return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => D.instr[k]);
+}
+
+// ------------------------------------------------------------------ 2. 자동 필터 영향
+function groupOf(kind, i) {
+  if (kind === "approach") { const j = frameOf[i]; if (j < 0 || CL.gOf[j] < 0) return j < 0 ? "궤적 없음 (서랍 외)" : "정렬 안 됨"; return CL.groups[CL.gOf[j]].name; }
+  if (kind === "site") return AX.site.names[E.site[i]];
+  if (kind === "obj") return AX.obj.names[E.obj[i]];
+  if (kind === "verb") return AX.verb.names[E.verb[i]];
+  if (kind === "succ") return E.succ[i] === 1 ? "성공" : E.succ[i] === 0 ? "실패" : "미상";
+  return "";
+}
+function renderImpact(mask, nSet) {
+  const sc = SCORES[S.c.score], v = F[S.c.score];
+  const res = dropFlags(S.c.scope === "set" ? mask : null, S.c.score, S.c.frac);
+  let nScored = 0, nDrop = 0;
+  const groups = new Map();
+  for (let i = 0; i < N; i++) {
+    if (!mask[i] || Number.isNaN(v[i])) continue;
+    nScored++; if (res.drop[i]) nDrop++;
+    const gname = groupOf(S.c.group, i);
+    let g = groups.get(gname); if (!g) { g = { n: 0, kept: 0 }; groups.set(gname, g); }
+    g.n++; if (!res.drop[i]) g.kept++;
+  }
+  const overall = nScored ? 100 * (nScored - nDrop) / nScored : NaN;
+  let list = [...groups.entries()].map(([name, g]) => ({ name, ...g, pct: 100 * g.kept / g.n }));
+  list.sort((a, b) => b.n - a.n);
+  const MIN = 10;
+  const big = list.filter(g => g.n >= MIN).slice(0, 14), rest = list.filter(g => !big.includes(g));
+  if (rest.length) { const n = rest.reduce((s, g) => s + g.n, 0), kept = rest.reduce((s, g) => s + g.kept, 0); big.push({ name: `그 밖의 그룹 ${rest.length}개`, n, kept, pct: 100 * kept / n, other: true }); }
+  if (S.c.group === "approach") big.sort((a, b) => (a.name.startsWith("궤적 없음") ? 1 : 0) - (b.name.startsWith("궤적 없음") ? 1 : 0));
+  const lowList = big.filter(g => !g.other && g.pct <= overall - 10 && !g.name.startsWith("궤적 없음"));
+  $("c-summary").innerHTML = nScored
+    ? `이 집합 <span class="num">${fmtN(nScored)}</span>개 중 <span class="num">${fmtN(nDrop)}</span>개를 지우면 <span class="num">${overall.toFixed(0)}%</span>가 남아요.` +
+      (lowList.length ? ` 평균보다 10%p 이상 더 지워지는 그룹: ${lowList.map(g => `<span class="hl">${esc(g.name)} ${(100 - g.pct).toFixed(0)}% 삭제</span>`).join(", ")}.` : " 평균보다 10%p 이상 더 지워지는 그룹은 없어요.") +
+      (S.c.scope === "all" ? " (순위는 전체 데이터 기준)" : "")
+    : "이 집합에는 점수가 있는 시연이 없어요.";
+  // 히스토그램
+  const hb = $("c-hist"); hb.innerHTML = "";
+  const xs = []; for (let i = 0; i < N; i++) if (mask[i] && !Number.isNaN(v[i])) xs.push(v[i]);
+  $("c-hist-title").textContent = `점수 분포 · ${sc.short}`;
+  if (xs.length) {
+    xs.sort((a, b) => a - b);
+    let d0 = 0, d1 = S.c.score === "eff" ? 1 : S.c.score === "idle" ? Math.max(0.3, quantile(xs, 0.99)) : quantile(xs, 0.99);
+    if (!(d1 > d0)) d1 = d0 + 1;
+    const W = Math.max(hb.clientWidth, 280), H = 210, ml = 40, mr = 10, mt = 10, mb = 34, nb = 40;
+    const kept = new Float64Array(nb), dropped = new Float64Array(nb);
+    for (let i = 0; i < N; i++) { if (!mask[i] || Number.isNaN(v[i])) continue; let b = Math.floor((v[i] - d0) / (d1 - d0) * nb); b = Math.max(0, Math.min(nb - 1, b)); (res.drop[i] ? dropped : kept)[b]++; }
+    const ymax = Math.max(...kept.map((k, b) => k + dropped[b]), 1);
+    const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${sc.short} 분포와 삭제 기준` }, hb);
+    const x = t => ml + (t - d0) / (d1 - d0) * (W - ml - mr), y = c => mt + (1 - c / ymax) * (H - mt - mb), bw = (W - ml - mr) / nb;
+    for (const t of niceTicks(0, ymax, 4)) { el("line", { x1: ml, x2: W - mr, y1: y(t), y2: y(t), stroke: css("--line"), "stroke-width": 1 }, svg); el("text", { x: ml - 6, y: y(t) + 4, "text-anchor": "end", "font-size": 10.5, class: "mono" }, svg, fmtN(t)); }
+    for (let b = 0; b < nb; b++) {
+      const x0 = ml + b * bw;
+      if (kept[b]) el("rect", { x: x0 + 0.5, y: y(kept[b] + dropped[b]), width: Math.max(bw - 1, 1), height: y(0) - y(kept[b]), fill: css("--line-2") }, svg);
+      if (dropped[b]) el("rect", { x: x0 + 0.5, y: y(dropped[b]), width: Math.max(bw - 1, 1), height: y(0) - y(dropped[b]), fill: css("--ink") }, svg);
+    }
+    for (const t of niceTicks(d0, d1, 5)) el("text", { x: x(t), y: H - mb + 16, "text-anchor": "middle", "font-size": 10.5, class: "mono" }, svg, S.c.score === "idle" ? (t * 100).toFixed(0) + "%" : String(t));
+    el("text", { x: (ml + W - mr) / 2, y: H - 4, "text-anchor": "middle", "font-size": 11 }, svg, sc.short + (sc.unit ? ` (${sc.unit})` : ""));
+    if (Number.isFinite(res.cut) && res.cut >= d0 && res.cut <= d1) {
+      el("line", { x1: x(res.cut), x2: x(res.cut), y1: mt, y2: y(0), stroke: css("--ink"), "stroke-dasharray": "4 3", "stroke-width": 1.2 }, svg);
+      const lab = `${fmtN(nDrop)}개 삭제`, right = sc.lowBad;
+      el("text", { x: x(res.cut) + (right ? -6 : 6), y: mt + 12, "text-anchor": right ? "end" : "start", "font-size": 11.5 }, svg, lab).style.fill = css("--ink");
+    }
+  } else hb.innerHTML = `<div class="empty-state">점수가 있는 시연이 없어요.</div>`;
+  // 그룹 막대
+  const bb = $("c-bars"); bb.innerHTML = "";
+  if (big.length) {
+    const W = Math.max(bb.clientWidth, 300), rowH = 24, ml = Math.min(200, Math.max(110, 7.4 * Math.max(...big.map(g => trunc(g.name, 24).length)))), mr = 96, mt = 22;
+    const H = mt + big.length * rowH + 26;
+    const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "그룹별 남는 비율" }, bb);
+    const x = p => ml + p / 100 * (W - ml - mr);
+    for (const t of [0, 25, 50, 75, 100]) { el("line", { x1: x(t), x2: x(t), y1: mt - 4, y2: H - 22, stroke: css("--line"), "stroke-width": 1 }, svg); el("text", { x: x(t), y: H - 6, "text-anchor": "middle", "font-size": 10.5, class: "mono" }, svg, t + "%"); }
+    big.forEach((g, r) => {
+      const y0 = mt + r * rowH, low = !g.other && g.pct <= overall - 10 && !g.name.startsWith("궤적 없음");
+      el("text", { x: ml - 8, y: y0 + rowH / 2 + 4, "text-anchor": "end", "font-size": 12 }, svg, trunc(g.name, 24)).style.fill = css(g.other ? "--ink-3" : "--ink");
+      const rect = el("rect", { x: ml, y: y0 + 4, width: Math.max(x(g.pct) - ml, 1), height: rowH - 8, fill: low ? css("--attn") : css("--line-2"), rx: 2 }, svg);
+      el("text", { x: x(g.pct) + 6, y: y0 + rowH / 2 + 4, "font-size": 11, class: "mono" }, svg, `${g.pct.toFixed(0)}% (${fmtN(g.kept)}/${fmtN(g.n)})`);
+      rect.addEventListener("mousemove", ev => showTip(`<div class="t">${esc(g.name)}</div>` + row("시연 수", fmtN(g.n)) + row("남음", `${fmtN(g.kept)} (${g.pct.toFixed(1)}%)`) + row("지워짐", `${fmtN(g.n - g.kept)} (${(100 - g.pct).toFixed(1)}%)`), ev.clientX, ev.clientY));
+      rect.addEventListener("mouseleave", hideTip);
+    });
+    if (Number.isFinite(overall)) { el("line", { x1: x(overall), x2: x(overall), y1: mt - 8, y2: H - 22, stroke: css("--ink"), "stroke-dasharray": "4 3", "stroke-width": 1.2 }, svg); el("text", { x: x(overall), y: mt - 10, "text-anchor": "middle", "font-size": 11 }, svg, `평균 ${overall.toFixed(0)}%`).style.fill = css("--ink"); }
+  } else bb.innerHTML = `<div class="empty-state">보여 줄 그룹이 없어요.</div>`;
+  // Subset 바구니
+  if ($("c-ids").open) {
+    const keep = []; for (let i = 0; i < N; i++) if (mask[i] && !res.drop[i]) keep.push(i);
+    const cap = 20000;
+    $("c-ids-text").value = keep.slice(0, cap).join(", ");
+    $("c-ids-note").textContent = keep.length > cap ? `남길 시연 ${fmtN(keep.length)}개 중 앞 ${fmtN(cap)}개만 보여요.` : `남길 시연 ${fmtN(keep.length)}개 (점수가 없는 시연 포함).`;
+  }
+  return res;
+}
+
+// ------------------------------------------------------------------ 3. Episode barcode
+let BC = { rows: [], y0: [], h: 2, x0: 0, sx: 1, tmin: 0, ml: 0 };
+function stopType(j) { const h = fHs(j), s = fSb(j); return h >= 1 ? "작업 중 정지형 (1초 이상)" : s >= 1 ? "대기형 (대기 1초 이상)" : "정지 적음"; }
+function renderBarcode(mask, res) {
+  const box = $("a-box"); box.innerHTML = "";
+  $("a-dir").textContent = S.a.desc ? "내림차순" : "오름차순";
+  const lg = $("a-legend"); lg.innerHTML = "";
+  [["--bc-move", "이동"], ["--bc-standby", "움직이기 전·끝난 뒤 대기"], ["--bc-hes", "작업 중 정지"], ["--bc-closed", "gripper 닫힘"]].forEach(([v, t]) => lg.insertAdjacentHTML("beforeend", `<span><span class="sw" style="background:var(${v})"></span>${t}</span>`));
+  const js = []; for (let j = 0; j < NF; j++) if (mask[FR.eid[j]]) js.push(j);
+  if (!js.length) { box.innerHTML = `<div class="empty-state">이 집합에는 궤적 데이터가 있는 시연이 없어요.<br>barcode와 궤적은 지금 지시문에 'drawer'가 들어간 ${fmtN(NF)}개 시연만 준비돼 있어요.</div>`; BC.rows = []; return; }
+  const get = SORTS[S.a.sort].get, dir = S.a.desc ? -1 : 1;
+  const key = j => { const v = get(FR.eid[j], j); return Number.isNaN(v) ? null : v; };
+  js.sort((a, b) => { const ka = key(a), kb = key(b); if (ka === null && kb === null) return a - b; if (ka === null) return 1; if (kb === null) return -1; return (ka - kb) * dir || a - b; });
+  const gname = j => S.a.group === "approach" ? (CL.gOf[j] >= 0 ? CL.groups[CL.gOf[j]].name : "정렬 안 됨") : S.a.group === "stop" ? stopType(j) : S.a.group === "site" ? AX.site.names[E.site[FR.eid[j]]] : S.a.group === "drop" ? (Number.isNaN(F[S.c.score][FR.eid[j]]) ? "점수 없음" : res.drop[FR.eid[j]] ? `자동 필터로 삭제 (${SCORES[S.c.score].short})` : "자동 필터 통과") : "";
+  let groups = new Map();
+  for (const j of js) { const g = gname(j); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(j); }
+  let glist = [...groups.entries()];
+  if (S.a.group === "approach") glist.sort((a, b) => CL.groups.findIndex(g => g.name === a[0]) - CL.groups.findIndex(g => g.name === b[0]));
+  else if (S.a.group !== "none") glist.sort((a, b) => b[1].length - a[1].length);
+  if (S.a.group === "site" && glist.length > 8) { const pos = new Map(js.map((j, i) => [j, i])); const keep = glist.slice(0, 7), rest = glist.slice(7).flatMap(g => g[1]); rest.sort((a, b) => pos.get(a) - pos.get(b)); glist = keep.concat([["그 밖의 장소", rest]]); }
+  const cap = S.a.rows, total = js.length;
+  const shown = glist.map(([name, list]) => [name, list, list.slice(0, Math.max(3, Math.round(cap * list.length / total)))]);
+  const W = Math.max(box.clientWidth, 300), ml = 6, mr = 8, axisH = 26, headH = S.a.group === "none" ? 0 : 18;
+  const nrows = shown.reduce((s, g) => s + g[2].length, 0);
+  const h = Math.max(1.5, Math.min(9, 520 / nrows)), H = nrows * h + shown.length * headH + axisH + 4;
+  const lens = shown.flatMap(g => g[2]).map(j => fLen[j] - (S.a.align === "motion" ? fLead[j] : 0)).sort((a, b) => a - b);
+  const tmax = Math.max(quantile(lens, 0.98) / FPS * 1.05, 2), tmin = S.a.align === "motion" ? -Math.max(...shown.flatMap(g => g[2]).map(j => fLead[j])) / FPS : 0;
+  const cv = document.createElement("canvas"); box.appendChild(cv);
+  const ctx = setupCanvas(cv, W, H);
+  const sx = (W - ml - mr) / (tmax - tmin), X = t => ml + (t - tmin) * sx;
+  const cols = [css("--bc-move"), css("--bc-hes"), css("--bc-closed"), css("--bc-standby")];
+  const rows = [], y0s = [];
+  let y = 2;
+  ctx.font = `600 11.5px ${css("--font-sans")}`;
+  for (const [name, list, sub] of shown) {
+    if (headH) { ctx.fillStyle = css("--ink-2"); ctx.fillText(`${name} · ${fmtN(list.length)}개${sub.length < list.length ? ` 중 ${fmtN(sub.length)}개 표시` : ""}`, ml, y + 12); y += headH; }
+    for (const j of sub) {
+      const off0 = S.a.align === "motion" ? -fLead[j] : 0;
+      let f = off0;
+      for (let r = FR.off[j]; r < FR.off[j + 1]; r++) {
+        const n = FR.rn[r], t0 = f / FPS, t1 = (f + n) / FPS; f += n;
+        if (t1 <= tmin || t0 >= tmax) continue;
+        ctx.fillStyle = cols[FR.rs[r]];
+        const xa = X(Math.max(t0, tmin)), xb = X(Math.min(t1, tmax));
+        ctx.fillRect(xa, y, Math.max(xb - xa, 0.6), Math.max(h - (h > 3 ? 1 : 0), 1));
+      }
+      rows.push(j); y0s.push(y); y += h;
+    }
+  }
+  // 시간축
+  const ay = H - axisH + 6;
+  ctx.strokeStyle = css("--line-2"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ml, ay); ctx.lineTo(W - mr, ay); ctx.stroke();
+  ctx.fillStyle = css("--ink-3"); ctx.font = `10.5px ${css("--font-mono")}`; ctx.textAlign = "center";
+  const axisLab = S.a.align === "motion" ? "움직임 시작 기준 시간 (s)" : "시간 (s)", labW = ctx.measureText(axisLab).width + 24;
+  for (const t of niceTicks(tmin, tmax, 6)) { const xx = X(t); ctx.fillRect(xx, ay, 1, 4); if (xx < W - mr - labW) ctx.fillText(String(t), xx, ay + 15); }
+  ctx.textAlign = "right"; ctx.fillText(axisLab, W - mr, ay + 15); ctx.textAlign = "left";
+  if (S.a.align === "motion") { ctx.strokeStyle = css("--ink-3"); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), ay); ctx.stroke(); ctx.setLineDash([]); }
+  BC = { rows, y0: y0s, h, cv, ctx, X, W, H };
+  drawBarcodeMarks();
+  cv.addEventListener("mousemove", ev => {
+    const r = cv.getBoundingClientRect(), yy = ev.clientY - r.top;
+    let k = -1; for (let i = 0; i < BC.rows.length; i++) if (yy >= BC.y0[i] && yy < BC.y0[i] + Math.max(BC.h, 1)) { k = i; break; }
+    const j = k >= 0 ? BC.rows[k] : -1;
+    if (j !== S.hover) { S.hover = j; drawBarcodeMarks(); drawBundleHover(); }
+    if (j >= 0) showTip(episodeTip(j), ev.clientX, ev.clientY); else hideTip();
+  });
+  cv.addEventListener("mouseleave", () => { S.hover = -1; hideTip(); drawBarcodeMarks(); drawBundleHover(); });
+  cv.addEventListener("click", () => { S.sel = S.hover; renderDetail(); drawBarcodeMarks(); drawBundleHover(); });
+}
+let bcOverlay = null;
+function drawBarcodeMarks() {
+  if (!BC.cv) return;
+  const box = $("a-box");
+  if (!bcOverlay || !box.contains(bcOverlay)) { bcOverlay = document.createElement("canvas"); bcOverlay.style.position = "absolute"; bcOverlay.style.pointerEvents = "none"; box.style.position = "relative"; box.appendChild(bcOverlay); }
+  bcOverlay.style.left = BC.cv.offsetLeft + "px"; bcOverlay.style.top = BC.cv.offsetTop + "px";
+  const ctx = setupCanvas(bcOverlay, BC.W, BC.H);
+  ctx.clearRect(0, 0, BC.W, BC.H);
+  for (const [j, colr, lw] of [[S.sel, css("--ink"), 2], [S.hover, css("--hl"), 2]]) {
+    if (j < 0) continue; const k = BC.rows.indexOf(j); if (k < 0) continue;
+    ctx.strokeStyle = colr; ctx.lineWidth = lw; ctx.strokeRect(1, BC.y0[k] - 1.5, BC.W - 2, Math.max(BC.h, 1) + 3);
+  }
+}
+const f1 = (v, d, u) => Number.isNaN(v) ? "-" : v.toFixed(d) + (u || "");
+const pct = v => Number.isNaN(v) ? "-" : (v * 100).toFixed(0) + "%";
+function episodeTip(j) {
+  const e = FR.eid[j], g = CL.gOf[j] >= 0 ? CL.groups[CL.gOf[j]].name : "-";
+  return `<div class="t">episode ${e}</div><div class="ex" style="margin:0 0 4px">${esc(trunc(D.instr[E.ins[e]] || "(지시문 없음)", 90))}</div>` +
+    row("환경", AX.site.names[E.site[e]]) + row("정지 비율", pct(F.idle[e])) + row("대기 / 작업 중 정지", `${f1(fSb(j), 1, " s")} / ${f1(fHs(j), 1, " s")}`) +
+    row("시연 길이", f1(F.dur[e], 1, " s")) + row("경로 효율", f1(F.eff[e], 2)) + row("잡기 횟수", String(E.grasp[e])) +
+    row("접근 방식", g) + row("접근각", f1(fAng(j), 0, "°"));
+}
+function renderDetail() {
+  const d = $("detail");
+  if (S.sel < 0) { d.textContent = "줄이나 궤적을 누르면 그 시연의 정보가 여기 나와요."; return; }
+  const j = S.sel, e = FR.eid[j];
+  d.innerHTML = `<b>episode ${e}</b> · ${esc(AX.site.names[E.site[e]])} · ${E.succ[e] === 1 ? "성공" : "실패"} · “${esc(D.instr[E.ins[e]] || "지시문 없음")}” · 정지 ${pct(F.idle[e])} (대기 ${f1(fSb(j), 1, " s")}, 작업 중 ${f1(fHs(j), 1, " s")}) · 길이 ${f1(F.dur[e], 1, " s")} · 경로 효율 ${f1(F.eff[e], 2)} · 잡기 ${E.grasp[e]}회 · 접근 방식 ${CL.gOf[j] >= 0 ? esc(CL.groups[CL.gOf[j]].name) : "-"}`;
+}
+
+// ------------------------------------------------------------------ 4. 접근 방식 bundle
+let BU = [];
+function renderBundle(mask) {
+  const box = $("b-box"); box.innerHTML = ""; BU = [];
+  const gs = CL.groups.map((g, gi) => ({ ...g, gi, mem: g.mem.filter(j => mask[FR.eid[j]] && FR.mode[j] > 0) })).filter(g => g.mem.length);
+  if (!gs.length) { box.innerHTML = `<div class="empty-state" style="flex:1">보여 줄 궤적이 없어요.</div>`; $("b-note").textContent = ""; return; }
+  const d2 = S.b.view === "side" ? 2 : 1;
+  const xsAll = [], ysAll = [];
+  for (const g of gs) for (const j of g.mem) for (let p = 0; p < NAP; p += 3) { xsAll.push(appPt(j, p, 0)); ysAll.push(appPt(j, p, d2)); }
+  xsAll.sort((a, b) => a - b); ysAll.sort((a, b) => a - b);
+  const x0 = Math.min(quantile(xsAll, 0.01), -0.05) - 0.02, x1 = Math.max(quantile(xsAll, 0.995), 0.05) + 0.02;
+  const y0 = Math.min(quantile(ysAll, 0.005), -0.05) - 0.02, y1 = Math.max(quantile(ysAll, 0.995), 0.05) + 0.02;
+  const total = gs.reduce((s, g) => s + g.mem.length, 0);
+  const W = box.clientWidth || 600, colsN = W >= gs.length * 170 + 12 * (gs.length - 1) ? gs.length : W >= 2 * 170 + 12 ? Math.min(2, gs.length) : 1;
+  const per = Math.max(150, Math.min(320, Math.floor((W - 12 * (colsN - 1)) / colsN) - 1));
+  const pw = per, ph = Math.min(320, Math.max(150, pw * (y1 - y0) / (x1 - x0)));
+  const sc = Math.min((pw - 12) / (x1 - x0), (ph - 12) / (y1 - y0));
+  const tx = x => 6 + (x - x0) * sc + ((pw - 12) - (x1 - x0) * sc) / 2, ty = y => ph - 6 - (y - y0) * sc - ((ph - 12) - (y1 - y0) * sc) / 2;
+  for (const g of gs) {
+    const wrap = document.createElement("div"); wrap.className = "sm"; box.appendChild(wrap);
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "sm-title"; btn.setAttribute("aria-pressed", String(S.f.group === g.gi));
+    btn.innerHTML = `<b>${esc(g.name)}</b><span class="num">${fmtN(g.mem.length)}개 (${(100 * g.mem.length / total).toFixed(0)}%) · 접근각 ${Number.isNaN(g.ang) ? "-" : (g.ang >= 0 ? "+" : "") + g.ang.toFixed(0) + "°"}</span>`;
+    btn.title = "이 접근 방식만 탐색 집합에 남기기"; btn.addEventListener("click", () => { S.f.group = S.f.group === g.gi ? null : g.gi; render(); });
+    wrap.appendChild(btn);
+    const cv = document.createElement("canvas"); wrap.appendChild(cv);
+    const ov = document.createElement("canvas"); ov.style.position = "absolute"; ov.style.pointerEvents = "none";
+    const holder = document.createElement("div"); holder.style.position = "relative"; wrap.replaceChild(holder, cv); holder.appendChild(cv); holder.appendChild(ov);
+    ov.style.left = "0px"; ov.style.top = "0px";
+    const ctx = setupCanvas(cv, pw, ph);
+    ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, pw - 1, ph - 1);
+    ctx.beginPath(); ctx.moveTo(tx(x0), ty(0)); ctx.lineTo(tx(x1), ty(0)); ctx.stroke();
+    const alpha = Math.max(0.04, Math.min(0.25, 3 / Math.sqrt(g.mem.length)));
+    ctx.strokeStyle = `rgba(${css("--traj")},${alpha})`; ctx.lineWidth = 1;
+    for (const j of g.mem) { ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(appPt(j, p, 0)), Y = ty(appPt(j, p, d2)); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); }
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = css("--ink-3"); ctx.lineWidth = 1.2;
+    CL.meds.forEach((m, gi) => { if (!m || gi === g.gi) return; ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(m[p * 3]), Y = ty(m[p * 3 + d2]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); });
+    ctx.setLineDash([]);
+    const m = CL.meds[g.gi];
+    if (m) { ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2.4; ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(m[p * 3]), Y = ty(m[p * 3 + d2]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); }
+    ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(tx(0), ty(0), 3.5, 0, Math.PI * 2); ctx.fill();
+    // 10 cm 눈금
+    ctx.strokeStyle = css("--ink-3"); ctx.lineWidth = 1.5; const sbx = 10, sby = ph - 12; ctx.beginPath(); ctx.moveTo(sbx, sby); ctx.lineTo(sbx + 0.1 * sc, sby); ctx.stroke();
+    ctx.fillStyle = css("--ink-3"); ctx.font = `10.5px ${css("--font-mono")}`; ctx.fillText("10 cm", sbx, sby - 4);
+    BU.push({ g, cv, ov, tx, ty, d2, pw, ph });
+    cv.addEventListener("mousemove", ev => {
+      const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+      let best = -1, bd = 64;
+      for (const j of g.mem) for (let p = 1; p < NAP; p++) {
+        const ax = tx(appPt(j, p - 1, 0)), ay = ty(appPt(j, p - 1, d2)), bx = tx(appPt(j, p, 0)), by = ty(appPt(j, p, d2));
+        const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy; let t = L ? ((mx - ax) * vx + (my - ay) * vy) / L : 0; t = Math.max(0, Math.min(1, t));
+        const dx = ax + t * vx - mx, dy = ay + t * vy - my, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = j; }
+      }
+      if (best !== S.hover) { S.hover = best; drawBarcodeMarks(); drawBundleHover(); }
+      if (best >= 0) showTip(episodeTip(best), ev.clientX, ev.clientY); else hideTip();
+    });
+    cv.addEventListener("mouseleave", () => { S.hover = -1; hideTip(); drawBarcodeMarks(); drawBundleHover(); });
+    cv.addEventListener("click", () => { S.sel = S.hover; renderDetail(); drawBarcodeMarks(); drawBundleHover(); });
+  }
+  $("b-note").textContent = `${S.b.view === "side" ? "옆에서 본 모습: 가로 = 당기는 방향(왼쪽), 세로 = 높이." : "위에서 본 모습: 가로 = 당기는 방향(왼쪽), 세로 = 옆 방향."} 굵은 선 = 중앙 경로, 점선 = 다른 방식의 중앙 경로. 잡은 시연은 접근 경로 마지막 2/3로 k-means(k=${S.b.k})를 돌리고, 잡기 없는 시연은 가장 멀리 나간 지점을 원점으로 맞췄어요. 탐색 집합을 바꾸면 다시 군집해요.`;
+  drawBundleHover();
+}
+function drawBundleHover() {
+  for (const b of BU) {
+    const ctx = setupCanvas(b.ov, b.pw, b.ph); ctx.clearRect(0, 0, b.pw, b.ph);
+    for (const [j, colr] of [[S.sel, css("--ink")], [S.hover, css("--hl")]]) {
+      if (j < 0 || !b.g.mem.includes(j)) continue;
+      ctx.strokeStyle = colr; ctx.lineWidth = 3; ctx.beginPath();
+      for (let p = 0; p < NAP; p++) { const X = b.tx(appPt(j, p, 0)), Y = b.ty(appPt(j, p, b.d2)); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+      ctx.stroke();
+    }
+  }
+}
+
+// ------------------------------------------------------------------ render
+let rafId = 0;
+function scheduleRender() { if (rafId) return; rafId = requestAnimationFrame(() => { rafId = 0; render(); }); }
+function render() {
+  const base = baseMask(new Set());
+  cluster(base);
+  if (S.f.group !== null && !CL.groups[S.f.group]) S.f.group = null;
+  const mask = base.slice();
+  if (S.f.group !== null) for (let i = 0; i < N; i++) if (mask[i]) { const j = frameOf[i]; if (j < 0 || CL.gOf[j] !== S.f.group) mask[i] = 0; }
+  if (S.sel >= 0 && !mask[FR.eid[S.sel]]) S.sel = -1;
+  const n = renderSetbar(mask, base);
+  renderMatrix();
+  const res = renderImpact(mask, n);
+  renderBarcode(mask, res);
+  renderBundle(mask);
+  renderDetail();
+}
+function initFoot() {
+  const p = D.meta.params;
+  $("n-total").textContent = fmtN(N);
+  $("foot").innerHTML = `<p>데이터: ${esc(D.meta.dataset)} (영상 제외) · episode ${fmtN(N)}개 · 서로 다른 지시문 ${fmtN(D.meta.instructions)}개 · barcode·궤적은 지시문에 'drawer'가 들어간 ${fmtN(NF)}개 · 만든 날 ${esc(D.meta.generated)}</p>` +
+    `<p>정지: 속도 ${p.v_idle} m/s 미만이 ${p.min_idle_s}초 이상. 대기: 시작 위치에서 2 cm 벗어나기 전이나 마지막 위치 2 cm 안으로 들어온 뒤의 정지. gripper 닫힘: ${p.close_on} 위로 올라가면 닫힘, ${p.close_off} 아래로 내려가면 열림. 경로 효율: 시작·잡기·놓기·끝 지점 사이 직선 거리 ÷ 실제 경로 길이.</p>` +
+    `<p>장소 이름 중 주소처럼 보이는 ${D.meta.masked_sites}곳은 '비공개 장소 n'으로 바꿨어요. 장소 이름은 원본 그대로라 같은 곳이 다르게 적힌 경우도 있어요 (예: 대소문자 차이).</p>` +
+    `<p>출처: <a href="https://arxiv.org/abs/2403.12945" target="_blank" rel="noopener">DROID</a> (Khazatsky et al., RSS 2024), CC BY 4.0. 이 페이지의 지시문·지표·상태 구간·궤적은 원본을 DROIDScope 팀이 가공한 값이에요. 코드: <a href="https://github.com/GeunYoung-Heo/DROIDScope" target="_blank" rel="noopener">github.com/GeunYoung-Heo/DROIDScope</a></p>`;
+}
+initControls(); initFoot(); render();
+let lastW = document.querySelector(".wrap").clientWidth, rt = null;
+const ro = new ResizeObserver(() => { const w = document.querySelector(".wrap").clientWidth; if (Math.abs(w - lastW) < 4) return; lastW = w; clearTimeout(rt); rt = setTimeout(scheduleRender, 120); });
+ro.observe(document.querySelector(".wrap"));
+const mq = window.matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", scheduleRender);
+new MutationObserver(scheduleRender).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>
