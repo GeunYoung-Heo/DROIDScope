@@ -1,10 +1,14 @@
 """DROIDScope 웹 탐색기(web/droidscope.html)에 넣을 데이터 파일을 만든다.
 
-입력: derived/episodes.csv, derived/frames_drawer.npz, (있으면) derived/open_drawer_metrics.csv
+입력: derived/episodes.csv, derived/frames_drawer.npz, (있으면) frames_pickplace.npz, cameras.csv,
+      video_clips.json, open_drawer_metrics.csv
 출력: derived/web_data.json
 
   - 전체 episode: 지시문에서 뽑은 동사(작업)·물체, 수집 장소(환경), 성공 여부, 품질 지표
-  - 'drawer' episode: 프레임별 상태(이동·대기·작업 중 정지·gripper 닫힘)를 run-length로, 잡는 지점에 맞춘 접근 경로
+  - 궤적 task별 episode (서랍 'drawer', 넣기 'pickplace'): 프레임별 상태(이동·대기·작업 중 정지·gripper 닫힘)를
+    run-length로, 잡는 지점에 맞춘 접근 경로와 잡은 뒤 경로
+  - 전체 episode의 외부 카메라 2대 자세 (고유 카메라 표 + episode별 번호)
+  - 데모 영상이 있는 episode의 원래 궤적 (0.2초 간격)
   - 발표 데모 집합(서랍 열기 839개)의 episode 번호
 
 동사·물체는 규칙으로 뽑는다 (첫 동사, 그 뒤 명사구의 마지막 명사). 제안서의 'LLM 추출'로 나중에 바꿀 수 있다.
@@ -119,8 +123,15 @@ def q(x, scale, dtype, nan_code):
     return out.astype(dtype)
 
 
-# ---------------------------------------------------------------- 프레임에서 뽑는 값 (drawer episode)
-def frame_features(npz_path: Path, p=dm.DEFAULTS, n_app=24):
+# ---------------------------------------------------------------- 프레임에서 뽑는 값 (궤적 task별)
+FAMILIES = [  # (key, frames 파일, 이름, 설명)
+    ("drawer", "frames_drawer.npz", "서랍", "지시문에 'drawer'가 들어간 시연"),
+    ("pickplace", "frames_pickplace.npz", "넣기", "물체를 집어서 용기에 넣는 시연 (put/place … in, pick … put … in)"),
+]
+PATH_STEP = 3   # 영상이 있는 시연의 원래 궤적은 3프레임(0.2초)마다 저장
+
+
+def frame_features(npz_path: Path, fam=0, kind="drawer", p=dm.DEFAULTS, n_app=24, n_aft=12, keep_path=()):
     with np.load(npz_path) as z:
         arr = {k: z[k] for k in ("episode_index", "offsets", "xyz", "rpy", "grip", "t")}
     off, eids = arr["offsets"], arr["episode_index"].astype(np.int64)
@@ -129,6 +140,12 @@ def frame_features(npz_path: Path, p=dm.DEFAULTS, n_app=24):
     ang = np.full(len(eids), np.nan)
     sb = np.zeros(len(eids)); hs = np.zeros(len(eids))
     app = np.zeros((len(eids), n_app, 3))
+    aft = np.zeros((len(eids), n_aft, 3))
+    gidx = np.full(len(eids), 65535, np.int64)
+    org = np.full((len(eids), 3), np.nan)                          # 정렬 원점 (잡기·접촉 지점, 로봇 base 기준 m)
+    rot = np.full(len(eids), np.nan)                               # 정렬에 쓴 z축 회전 (rad)
+    keep_path = set(keep_path)
+    paths = {}
     for i in range(len(eids)):
         a, b = off[i], off[i + 1]
         xyz, rpy = arr["xyz"][a:b].astype(float), arr["rpy"][a:b].astype(float)
@@ -136,6 +153,8 @@ def frame_features(npz_path: Path, p=dm.DEFAULTS, n_app=24):
         if len(xyz) < 5:
             rle_off.append(rle_off[-1])
             continue
+        if int(eids[i]) in keep_path:
+            paths[int(eids[i])] = xyz[::PATH_STEP]
         states, v, closed, idle = dm.frame_states(xyz, rpy, grip, t, p)
         standby, hes, _ = dm.split_idle(idle, xyz)
         st = states.copy()
@@ -150,13 +169,22 @@ def frame_features(npz_path: Path, p=dm.DEFAULTS, n_app=24):
             lens = np.diff(np.r_[starts, len(st)])
         rle_s.append(st[starts]); rle_n.append(lens)
         rle_off.append(rle_off[-1] + len(starts))
-        al = dm.align_episode(xyz, closed, n_approach=n_app, allow_contact=True)
+        ci = np.flatnonzero(closed)
+        if len(ci):
+            gidx[i] = min(int(ci[0]), 65534)
+        if kind == "pickplace":
+            al = dm.align_pick_place(xyz, closed, n_approach=n_app, n_after=n_aft)
+        else:
+            al = dm.align_episode(xyz, closed, n_approach=n_app, n_after=n_aft, allow_contact=True)
         if al is not None:
             mode[i] = 1 if al["mode"] == "grasp" else 2
             app[i] = al["approach"]
+            aft[i] = al["after"]
+            org[i] = al["origin"]; rot[i] = al["rot"]
             ang[i] = dm.approach_angle(xyz, al["grasp_idx"])
     return dict(
         eid=eids.astype(np.int32),
+        fam=np.full(len(eids), fam, np.uint8),
         rle_off=np.array(rle_off, np.uint32),
         rle_s=np.concatenate(rle_s).astype(np.uint8) if rle_s else np.zeros(0, np.uint8),
         rle_n=np.concatenate(rle_n).astype(np.uint16) if rle_n else np.zeros(0, np.uint16),
@@ -164,8 +192,53 @@ def frame_features(npz_path: Path, p=dm.DEFAULTS, n_app=24):
         ang=q(ang, 10, np.int16, -32768),
         sb=q(sb, 10, np.uint16, 65535),
         hs=q(hs, 10, np.uint16, 65535),
+        gidx=gidx.astype(np.uint16),
         app=q(app.reshape(-1), 1000, np.int16, -32768),             # mm
-    )
+        aft=q(aft.reshape(-1), 1000, np.int16, -32768),             # mm, 잡은 뒤 (서랍: 끝까지, 넣기: 놓을 때까지)
+        org=q(org.reshape(-1), 1000, np.int16, -32768),             # mm, 정렬 원점 → 로봇 기준 좌표로 되돌릴 때 사용
+        rot=q(rot, 10000, np.int16, -32768),                        # 1e-4 rad
+    ), paths
+
+
+def concat_frames(parts):
+    """task별 frame_features 결과를 하나로 잇는다 (rle_off는 이어 붙인 위치로 다시 계산)."""
+    out, base, offs = {}, 0, []
+    for prt in parts:
+        o = prt["rle_off"].astype(np.int64)
+        offs.append(o[:-1] + base)
+        base += int(o[-1])
+    out["rle_off"] = np.r_[np.concatenate(offs), base].astype(np.uint32)
+    for k in parts[0]:
+        if k != "rle_off":
+            out[k] = np.concatenate([prt[k] for prt in parts])
+    return out
+
+
+# ---------------------------------------------------------------- 카메라 시점
+def euler_xyz_to_R(rpy: np.ndarray) -> np.ndarray:
+    """DROID 규약 R = Rz(yaw) · Ry(pitch) · Rx(roll) (scipy from_euler('xyz')와 같음). rpy: (n, 3) → (n, 3, 3)."""
+    r, p, y = rpy[:, 0], rpy[:, 1], rpy[:, 2]
+    cr, sr, cp, sp, cy, sy = np.cos(r), np.sin(r), np.cos(p), np.sin(p), np.cos(y), np.sin(y)
+    R = np.empty((len(rpy), 3, 3))
+    R[:, 0, 0] = cy * cp; R[:, 0, 1] = cy * sp * sr - sy * cr; R[:, 0, 2] = cy * sp * cr + sy * sr
+    R[:, 1, 0] = sy * cp; R[:, 1, 1] = sy * sp * sr + cy * cr; R[:, 1, 2] = sy * sp * cr - cy * sr
+    R[:, 2, 0] = -sp;     R[:, 2, 1] = cp * sr;                R[:, 2, 2] = cp * cr
+    return R
+
+
+def camera_table(path: Path, n: int):
+    """cameras.csv → 고유 카메라 표(위치 mm, 광축 단위벡터 ×10000)와 episode별 외부 카메라 1·2 번호."""
+    cam = pd.read_csv(path).sort_values("episode_index")
+    assert (cam["episode_index"].to_numpy() == np.arange(n)).all(), "cameras.csv episode가 0..n-1이 아니에요"
+    keys = ["x", "y", "z", "roll", "pitch", "yaw"]
+    poses = np.vstack([cam[[f"c1_{k}" for k in keys]].to_numpy(), cam[[f"c2_{k}" for k in keys]].to_numpy()])
+    uniq, inv = np.unique(np.round(poses, 5), axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    assert len(uniq) < 65535
+    d = euler_xyz_to_R(uniq[:, 3:])[:, :, 2]                         # 광축 = 카메라 +z
+    return dict(pos=q(uniq[:, :3].reshape(-1), 1000, np.int16, -32768),
+                dir=q(d.reshape(-1), 10000, np.int16, -32768),
+                c1=inv[:n].astype(np.uint16), c2=inv[n:].astype(np.uint16)), len(uniq)
 
 
 def main():
@@ -228,7 +301,34 @@ def main():
     )
     assert (ep["episode_index"].to_numpy() == np.arange(n)).all(), "episode_index가 0..n-1이 아니에요"
 
-    fr = frame_features(derived / f"frames_{a.task_name}.npz")
+    # 데모 영상 (make_video_clips.py가 만든 것)
+    clips = {}
+    vp = derived / "video_clips.json"
+    if vp.exists():
+        clips = {int(k): v for k, v in json.loads(vp.read_text(encoding="utf-8"))["clips"].items()}
+
+    parts, fams, paths = [], [], {}
+    for fi, (key, fname, label, desc) in enumerate(FAMILIES):
+        p = derived / fname
+        if not p.exists():
+            print(f"[주의] {fname}이 없어 '{label}' 궤적은 빠져요.")
+            continue
+        f, pth = frame_features(p, fam=len(fams), kind=key, keep_path=clips.keys())
+        parts.append(f); paths.update(pth)
+        fams.append(dict(key=key, label=label, desc=desc, n=int(len(f["eid"]))))
+        print(f"  궤적 '{label}': {len(f['eid']):,}개")
+    fr = concat_frames(parts)
+
+    vid_e = sorted(e for e in clips if e in paths)
+    vp_off = np.r_[0, np.cumsum([len(paths[e]) for e in vid_e])].astype(np.uint32)
+    vp_xyz = np.concatenate([paths[e] for e in vid_e]) if vid_e else np.zeros((0, 3))
+    video = dict(eid=b64(np.array(vid_e, np.int32)), off=b64(vp_off), xyz=b64(q(vp_xyz.reshape(-1), 1000, np.int16, -32768)),
+                 step=PATH_STEP, views=["외부 카메라 1", "외부 카메라 2", "손목 카메라"],
+                 files={str(e): clips[e]["file"] for e in vid_e})
+
+    cam_out, n_cam = ({}, 0)
+    if (derived / "cameras.csv").exists():
+        cam_out, n_cam = camera_table(derived / "cameras.csv", n)
     demo = []
     mp = derived / "open_drawer_metrics.csv"
     if mp.exists():
@@ -236,18 +336,23 @@ def main():
 
     out = dict(
         meta=dict(dataset="lerobot/droid_1.0.1", episodes=int(n), frame_episodes=int(len(fr["eid"])),
-                  frame_task=a.task_name, instructions=int(len(uniq) - 1), fps=dm.FPS,
+                  frame_task="+".join(f["key"] for f in fams), instructions=int(len(uniq) - 1), fps=dm.FPS,
                   generated=time.strftime("%Y-%m-%d"), params=dm.DEFAULTS,
-                  masked_sites=int(sum(1 for k, v in smap.items() if k != v)), approach_points=24),
+                  masked_sites=int(sum(1 for k, v in smap.items() if k != v)), approach_points=24, after_points=12,
+                  cameras=int(n_cam), video_episodes=len(vid_e)),
+        fams=fams,
         verbs=verb_labels, objects=obj_labels, sites=site_labels_list, instr=[str(s) for s in uniq],
         ep={k: b64(v) for k, v in cols.items()},
         fr={k: b64(v) for k, v in fr.items()},
+        cam={k: b64(v) for k, v in cam_out.items()},
+        video=video,
         demo=demo,
     )
     path = Path(a.out) if a.out else derived / "web_data.json"
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"완료: {path} ({path.stat().st_size / 1e6:.1f} MB), episode {n:,}개, 동사 {len(verb_labels)}개, "
-          f"물체 {len(obj_labels)}개, 장소 {len(site_labels_list)}개, 궤적 {len(fr['eid']):,}개, {time.time() - t0:.1f}s")
+          f"물체 {len(obj_labels)}개, 장소 {len(site_labels_list)}개, 궤적 {len(fr['eid']):,}개, 카메라 {n_cam:,}대, "
+          f"영상 {len(vid_e)}개, {time.time() - t0:.1f}s")
 
 
 if __name__ == "__main__":

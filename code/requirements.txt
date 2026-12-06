@@ -4,3 +4,4 @@ matplotlib>=3.7
 pyarrow>=14
 huggingface_hub>=0.34
 hf_xet
+imageio-ffmpeg>=0.5   # make_video_clips.py (AV1 디코딩, H.264 인코딩)

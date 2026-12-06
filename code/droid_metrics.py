@@ -251,7 +251,39 @@ def align_episode(xyz: np.ndarray, closed: np.ndarray, n_approach=24, n_after=8,
     q = p @ R.T
     return dict(approach=resample_by_arclength(q[: g + 1], n_approach),
                 after=resample_by_arclength(q[g:], n_after),
-                grasp_idx=int(g), pull_m=pull_m, mode=mode)
+                grasp_idx=int(g), pull_m=pull_m, mode=mode,
+                origin=xyz[g].copy(), rot=float(np.arctan2(np.sin(rot), np.cos(rot))))   # 원래 좌표 = q @ R(rot) + origin
+
+
+def align_pick_place(xyz: np.ndarray, closed: np.ndarray, n_approach=24, n_after=12, min_move=0.03):
+    """넣기(pick-and-place) 시연: 잡는 위치를 원점으로, 옮기는 방향(잡기 → 놓기)을 +x축으로 맞춘 궤적.
+
+    놓기 = 잡은 뒤 gripper가 처음 열리는 프레임 (끝까지 닫혀 있으면 마지막 프레임).
+    옮긴 거리가 min_move(m)보다 짧으면 접근 방향을 +x로 맞춘다.
+    반환: dict(approach=(n_approach,3), after=(n_after,3), grasp_idx, release_idx, move_m, mode) 또는 None.
+    """
+    idx = np.where(closed)[0]
+    if not len(idx) or not (3 <= idx[0] <= len(xyz) - 3):
+        return None
+    g = int(idx[0])
+    opened = np.where(~closed[g:])[0]
+    r = int(g + opened[0]) if len(opened) else len(xyz) - 1
+    p = xyz - xyz[g]
+    mv = p[r, :2]
+    move_m = float(np.linalg.norm(mv))
+    if move_m >= min_move:
+        rot = -np.arctan2(mv[1], mv[0])          # 옮기는 방향을 +x로
+    else:
+        ref = -p[0, :2]
+        if np.linalg.norm(ref) < 1e-6:
+            return None
+        rot = -np.arctan2(ref[1], ref[0])        # 접근 방향을 +x로
+    c, s = np.cos(rot), np.sin(rot)
+    q = p @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T
+    return dict(approach=resample_by_arclength(q[: g + 1], n_approach),
+                after=resample_by_arclength(q[g: r + 1], n_after),
+                grasp_idx=g, release_idx=r, move_m=move_m, mode="grasp",
+                origin=xyz[g].copy(), rot=float(np.arctan2(np.sin(rot), np.cos(rot))))
 
 
 # ---------------------------------------------------------------- 장소 이름 가리기 (그림·웹 공용)

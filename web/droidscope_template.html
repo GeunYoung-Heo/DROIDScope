@@ -1,41 +1,52 @@
-<title>DROIDScope 탐색기</title>
+<title>DROIDScope</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
-/* Layout: 실험 장비 패널 — 위에 고정된 '탐색 집합' 바, 아래로 overview(분포) → filter(자동 필터) → details(barcode·궤적) 순서의 패널 */
+/* 서체: html 옆 fonts/ 폴더(오프라인 발표용)를 먼저 쓰고, 없으면 CDN, 그래도 없으면 시스템 서체 */
+@font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-style: normal; font-display: swap;
+  src: url("fonts/PretendardVariable.woff2") format("woff2-variations"), url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2-variations"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-style: normal; font-display: swap;
+  src: url("fonts/JetBrainsMono-Variable.woff2") format("woff2-variations"), url("https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5.0.21/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations"); }
+/* Layout: 앱 머리글 → 고정 바(단계 스테퍼 + 탐색 집합) → STEP 1 찾기 → 2·3 거르기 → 4 확인하기 → 5 내보내기 → 비교
+   색: 차가운 슬레이트 중립 + 인디고(데이터·선택) + 로즈(주의·삭제) + 앰버(정지). 데이터 색 세 가지는 모든 쌍 색맹 검사 통과 */
 :root {
-  --bg: #f3f3f0; --panel: #ffffff; --ink: #16171a; --ink-2: #4e5056; --ink-3: #85878c;
-  --line: #e2e2dd; --line-2: #c9c9c3; --chip: #eae9e4;
-  --accent: #2a78d6; --accent-soft: #e2edfa; --attn: #eb6834; --attn-soft: #fdebe1;
-  --bc-move: #eeede9; --bc-standby: #f6b08c; --bc-hes: #eb6834; --bc-closed: #2a78d6;
-  --heat-lo: #edf3fa; --heat-hi: #1d5aa8; --warn-lo: #fcefe7; --warn-hi: #b33f0e;
-  --traj: 42,120,214; --hl: #eb6834;
-  --font-sans: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --bg: #f2f4f7; --bg-soft: #f7f8fa; --panel: #ffffff; --ink: #0f172a; --ink-2: #475467; --ink-3: #8a94a6;
+  --line: #e4e7ec; --line-2: #cdd3dc; --chip: #eceff3;
+  --accent: #4c56d6; --accent-ink: #3a43b8; --accent-soft: #eceefd; --attn: #d6336c; --attn-soft: #fdeaf1;
+  --bc-move: #e6e9ef; --bc-standby: #f7cf8e; --bc-hes: #e8910c; --bc-closed: #4c56d6;
+  --heat-lo: #eef0fd; --heat-hi: #2b33a6; --warn-lo: #fdeef3; --warn-hi: #a3174a;
+  --traj: 76,86,214; --hl: #d6336c;
+  --tip-bg: #0f172a; --tip-ink: #f1f5f9; --tip-ink-2: #9aa4b5;
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-2: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, "Pretendard Variable", "Malgun Gothic", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121315; --panel: #1a1b1e; --ink: #ecebe7; --ink-2: #b3b2ad; --ink-3: #85847f;
-    --line: #2b2c30; --line-2: #404146; --chip: #26272b;
-    --accent: #5a9bea; --accent-soft: #1d2a3b; --attn: #f5814f; --attn-soft: #3a241a;
-    --bc-move: #2e3034; --bc-standby: #9a6248; --bc-hes: #f5814f; --bc-closed: #4f95e8;
-    --heat-lo: #1c2533; --heat-hi: #84b6f2; --warn-lo: #2a1f1a; --warn-hi: #f59a6c;
-    --traj: 108,166,238; --hl: #f5814f;
+    --bg: #0d1117; --bg-soft: #121822; --panel: #161b24; --ink: #e8ebf2; --ink-2: #b4bccb; --ink-3: #7d8697;
+    --line: #262d3a; --line-2: #3a4354; --chip: #1f2531;
+    --accent: #737cf0; --accent-ink: #9aa1f6; --accent-soft: #1f2547; --attn: #e05082; --attn-soft: #3a1a27;
+    --bc-move: #262c38; --bc-standby: #7a5520; --bc-hes: #c07a12; --bc-closed: #737cf0;
+    --heat-lo: #1b2140; --heat-hi: #9aa3ff; --warn-lo: #2a1820; --warn-hi: #f27fa5;
+    --traj: 115,124,240; --hl: #e05082;
+    --tip-bg: #e8ebf2; --tip-ink: #0f172a; --tip-ink-2: #475467;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #121315; --panel: #1a1b1e; --ink: #ecebe7; --ink-2: #b3b2ad; --ink-3: #85847f;
-  --line: #2b2c30; --line-2: #404146; --chip: #26272b;
-  --accent: #5a9bea; --accent-soft: #1d2a3b; --attn: #f5814f; --attn-soft: #3a241a;
-  --bc-move: #2e3034; --bc-standby: #9a6248; --bc-hes: #f5814f; --bc-closed: #4f95e8;
-  --heat-lo: #1c2533; --heat-hi: #84b6f2; --warn-lo: #2a1f1a; --warn-hi: #f59a6c;
-  --traj: 108,166,238; --hl: #f5814f;
+  --bg: #0d1117; --bg-soft: #121822; --panel: #161b24; --ink: #e8ebf2; --ink-2: #b4bccb; --ink-3: #7d8697;
+  --line: #262d3a; --line-2: #3a4354; --chip: #1f2531;
+  --accent: #737cf0; --accent-ink: #9aa1f6; --accent-soft: #1f2547; --attn: #e05082; --attn-soft: #3a1a27;
+  --bc-move: #262c38; --bc-standby: #7a5520; --bc-hes: #c07a12; --bc-closed: #737cf0;
+  --heat-lo: #1b2140; --heat-hi: #9aa3ff; --warn-lo: #2a1820; --warn-hi: #f27fa5;
+  --traj: 115,124,240; --hl: #e05082;
+  --tip-bg: #e8ebf2; --tip-ink: #0f172a; --tip-ink-2: #475467;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body {
   background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -47,50 +58,70 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 h1, h2, h3 { margin: 0; font-weight: 600; text-wrap: balance; }
 .intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-top: 22px; }
 .intro h1 { font-size: 22px; letter-spacing: -0.01em; }
-.intro p { margin: 0; color: var(--ink-2); max-width: 70ch; }
+.intro p { margin: 0; color: var(--ink-2); max-width: 78ch; }
 
-/* 탐색 집합 바 */
-.setbar { background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--line); }
+/* 탐색 집합 바 + 단계 내비 */
+.setbar { background: var(--bg); padding-block: 8px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 @media (min-width: 760px) { .setbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; } }
+.stepnav { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.stepnav a { font-size: 12.5px; color: var(--ink-2); text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 2px 10px 2px 4px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.stepnav a:hover { border-color: var(--ink-3); color: var(--ink); }
+.stepnav a b { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--panel); background: var(--ink-3); border-radius: 999px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
+.stepnav a[aria-current="true"] { border-color: var(--ink); color: var(--ink); }
+.stepnav a[aria-current="true"] b { background: var(--ink); }
+.stepnav .sep { color: var(--ink-3); font-size: 11px; }
 .setbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .set-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
 .set-count { font-size: 13px; color: var(--ink-2); margin-left: auto; white-space: nowrap; }
 .set-count b { color: var(--ink); font-weight: 600; }
+.set-count b.after { color: var(--attn); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; color: var(--ink); max-width: 100%; }
 .chip .k { color: var(--ink-3); }
 .chip button { border: 0; background: transparent; color: var(--ink-2); cursor: pointer; width: 22px; height: 22px; border-radius: 999px; font-size: 14px; line-height: 1; }
 .chip button:hover { background: var(--line); color: var(--ink); }
 .chip.empty { background: transparent; border-style: dashed; color: var(--ink-3); padding-right: 10px; }
+.chip.flt { background: var(--attn-soft); border-color: var(--attn); }
+.chip.flt .k { color: var(--attn); font-weight: 600; }
+.chip.flt.off { opacity: 0.5; text-decoration: line-through; }
 
-input[type="search"], select { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 8px; min-width: 0; max-width: 100%; }
+input[type="search"], input[type="number"], select { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 8px; min-width: 0; max-width: 100%; }
+input[type="number"] { width: 78px; font-family: var(--font-mono); }
 .toolbar select { max-width: min(100%, 260px); }
 input[type="search"] { width: 210px; max-width: 100%; }
 button.btn { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
 button.btn:hover { border-color: var(--ink-3); }
+button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 button.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button.btn.primary:hover { opacity: 0.88; }
+button.btn.warn[aria-pressed="true"] { background: var(--attn); border-color: var(--attn); color: #fff; }
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
 .seg button { font: inherit; font-size: 13px; border: 0; background: var(--panel); color: var(--ink-2); padding: 5px 10px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line-2); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.seg button:disabled { opacity: 0.4; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="range"] { accent-color: var(--accent); width: 140px; vertical-align: middle; }
 
 /* 패널 */
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; scroll-margin-top: 150px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .panel-head h2 { font-size: 16px; }
+.step { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--panel); background: var(--ink); border-radius: 4px; padding: 2px 7px; letter-spacing: 0.04em; align-self: center; }
 .tag { font-family: var(--font-mono); font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; letter-spacing: 0.02em; }
-.panel-head p { margin: 0; color: var(--ink-2); font-size: 13px; flex-basis: 100%; max-width: 90ch; }
+.panel-head p { margin: 0; color: var(--ink-2); font-size: 13px; flex-basis: 100%; max-width: 96ch; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.ctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); min-width: 0; max-width: 100%; }
+.ctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); min-width: 0; max-width: 100%; flex-wrap: wrap; }
 .ctl label { white-space: nowrap; }
-.note { font-size: 12px; color: var(--ink-3); margin: 0; max-width: 100ch; }
+.note { font-size: 12px; color: var(--ink-3); margin: 0; max-width: 110ch; }
 .summary { font-size: 13.5px; color: var(--ink); margin: 0; }
 .summary .hl { color: var(--attn); font-weight: 600; }
+.summary .big { font-family: var(--font-mono); font-size: 20px; font-weight: 500; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); align-items: center; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 5px; }
 .sw.dash { background: transparent !important; border: 1.5px dashed var(--line-2); }
+.sw.lost { background: transparent !important; border: 1.5px dashed var(--attn); }
 .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 6px; }
 
 .scroll-x { overflow-x: auto; min-width: 0; }
@@ -102,10 +133,12 @@ svg .mono { font-family: var(--font-mono); }
 
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; }
 .grid-ab { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-@media (max-width: 960px) { .grid2, .grid-ab { grid-template-columns: minmax(0, 1fr); } }
+.grid-cam { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .grid2, .grid-ab, .grid-cam { grid-template-columns: minmax(0, 1fr); } }
 .subhead { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 0 4px; }
 canvas { display: block; max-width: 100%; }
 .bc-wrap { position: relative; min-width: 0; }
+.bc-scroll { position: relative; overscroll-behavior: contain; }
 .panels { display: flex; flex-wrap: wrap; gap: 12px; }
 .sm { flex: 0 0 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .sm-title { font: inherit; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; color: var(--ink); }
@@ -113,12 +146,12 @@ canvas { display: block; max-width: 100%; }
 .sm-title[aria-pressed="true"] { border-color: var(--ink); }
 .sm-title b { font-weight: 600; }
 .sm-title span { display: block; font-size: 12px; color: var(--ink-3); }
-.detail { font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 10px; min-height: 22px; }
+.detail { font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 10px; min-height: 22px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .detail b { color: var(--ink); font-weight: 600; }
 .empty-state { color: var(--ink-3); font-size: 13px; padding: 24px 8px; text-align: center; border: 1px dashed var(--line-2); border-radius: 8px; }
 details summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
-textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
-.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; max-width: 320px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+textarea { width: 100%; min-height: 110px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+.tip { position: fixed; z-index: 1000; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; max-width: 320px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
 .tip .t { font-weight: 600; margin-bottom: 2px; }
 .tip .r { display: flex; justify-content: space-between; gap: 14px; }
 .tip .r span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -126,17 +159,235 @@ textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-si
 footer.foot { color: var(--ink-3); font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
 footer.foot p { margin: 0; max-width: 110ch; }
 footer.foot a { color: var(--accent); }
+
+/* 조건 조합 필터 */
+.recipe { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.recipe-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.recipe-head h3 { font-size: 14px; }
+.rlist { display: flex; flex-direction: column; gap: 6px; }
+.rrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--attn); border-radius: 6px; padding: 6px 8px 6px 10px; font-size: 13px; }
+.rrow .rk { font-family: var(--font-mono); font-size: 11px; color: var(--attn); font-weight: 600; }
+.rrow .rd { color: var(--ink-3); font-size: 12px; }
+.rrow .rn { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.rrow button { border: 0; background: transparent; color: var(--ink-2); cursor: pointer; width: 24px; height: 24px; border-radius: 999px; font-size: 15px; }
+.rrow button:hover { background: var(--line); color: var(--ink); }
+.rempty { font-size: 12.5px; color: var(--ink-3); border: 1px dashed var(--line-2); border-radius: 6px; padding: 8px 10px; }
+
+/* 카메라 시점 */
+.cam-map { position: relative; }
+.cam-map canvas { cursor: crosshair; touch-action: none; }
+.cam-hint { position: absolute; left: 10px; top: 10px; font-size: 12px; color: var(--ink-2); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; pointer-events: none; }
+.cam-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 12.5px; color: var(--ink-2); }
+.kv span:nth-child(even) { font-family: var(--font-mono); color: var(--ink); }
+
+/* 내보내기·비교 */
+.cmp-save { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.cmp-save > div { padding: 14px 16px; background: var(--bg); border-left: 3px solid var(--accent); border-radius: 6px; display: flex; flex-direction: column; gap: 6px; }
+.cmp-save > div + div { border-left-color: var(--attn); }
+.cmp-save h3 { font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.cmp-saved { font-size: 22px; font-weight: 600; margin: 0; font-family: var(--font-mono); }
+.cmp-row { display: grid; grid-template-columns: 140px 1fr; gap: 10px; padding: 6px 0; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+.cmp-bar { display: grid; grid-template-columns: 14px 1fr 104px; gap: 6px; align-items: center; margin: 3px 0; font-size: 12px; }
+.cmp-bar span:last-child { font-family: var(--font-mono); color: var(--ink-2); }
+.cmp-track { height: 8px; background: var(--line); border-radius: 2px; }
+.cmp-track i { display: block; height: 100%; border-radius: 2px; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cmp-table th, .cmp-table td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.cmp-table th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
+.cmp-table td { font-family: var(--font-mono); }
+.cmp-table td:first-child { font-family: var(--font-sans); }
+.cmp-table small { display: block; color: var(--ink-3); }
+.cmp-item { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.cmp-item .toolbar { gap: 6px 10px; }
+@media (max-width: 640px) { .cmp-save { grid-template-columns: minmax(0, 1fr); } .cmp-row { grid-template-columns: 90px 1fr; } .cmp-bar { grid-template-columns: 12px 1fr 90px; } }
+
+/* 시연 상세 팝업 */
+dialog.ep { width: min(1600px, calc(100vw - 24px)); max-height: calc(100vh - 24px); border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+dialog.ep::backdrop { background: rgba(12, 12, 14, 0.55); }
+.ep-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 2; }
+.ep-head h2 { font-size: 17px; }
+.ep-head .sub { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.ep-head .x { font-size: 20px; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); cursor: pointer; flex: none; }
+.ep-head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.ep-head .nav { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+button.btn.danger { border-color: var(--attn); color: var(--attn); }
+button.btn.danger:hover { background: var(--attn-soft); }
+button.btn.danger[aria-pressed="true"] { background: var(--attn); color: #fff; }
+.excl-badge { display: inline-block; font-size: 11.5px; color: #fff; background: var(--attn); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; font-weight: 500; }
+.ep-body { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 16px; }
+.ep-top { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ep-bottom { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .ep-bottom { grid-template-columns: minmax(0, 1fr); } }
+.ep-instr { font-size: 15px; color: var(--ink); margin: 0; }
+.vid-wrap { display: flex; flex-direction: column; gap: 6px; }
+.vid-box { position: relative; }
+.vid-box video { width: 100%; aspect-ratio: 16 / 3; background: #000; border-radius: 8px; display: block; }
+.vid-box .vl { position: absolute; top: 8px; font-size: 12px; color: #fff; background: rgba(0, 0, 0, 0.55); padding: 1px 9px; border-radius: 999px; pointer-events: none; }
+.vid-box .vl:nth-of-type(1) { left: 8px; } .vid-box .vl:nth-of-type(2) { left: calc(33.333% + 8px); } .vid-box .vl:nth-of-type(3) { left: calc(66.667% + 8px); }
+.vid-none { min-height: 110px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; border: 1px dashed var(--line-2); border-radius: 8px; color: var(--ink-3); font-size: 13px; }
+.vid-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; color: var(--ink-2); }
+.vid-ctl .time { font-family: var(--font-mono); margin-left: auto; }
+.ep-tl canvas { cursor: pointer; }
+.ep-metrics { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-size: 13px; }
+.ep-metrics span:nth-child(odd) { color: var(--ink-3); }
+.ep-metrics span:nth-child(even) { font-family: var(--font-mono); color: var(--ink); }
+.ep-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ep-plots { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 10px; }
+.ep-plots figure { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.ep-plots figcaption { font-size: 11.5px; color: var(--ink-3); }
+.vid-badge { display: inline-block; font-size: 11px; font-family: var(--font-mono); color: var(--panel); background: var(--accent); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 1px; }
 @media (max-width: 520px) { .set-count { margin-left: 0; } input[type="search"] { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
+
+/* ================================================================ 화면 테마 (컴포넌트 모양) */
+body { font-size: 14px; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.wrap { gap: 22px; }
+h1, h2, h3 { letter-spacing: -0.015em; }
+.num, .mono { letter-spacing: 0; }
+
+/* 앱 머리글 */
+.appbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 20px; padding-top: 26px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo { display: inline-flex; filter: drop-shadow(0 2px 6px rgba(76, 86, 214, 0.28)); }
+.brand-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.brand-text h1 { font-size: 22px; font-weight: 750; letter-spacing: -0.025em; line-height: 1.15; }
+.brand-sub { font-size: 13px; color: var(--ink-2); }
+.appmeta { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.mchip { font-size: 12px; color: var(--ink-2); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; box-shadow: var(--shadow-1); }
+.mchip b { color: var(--ink); font-weight: 600; }
+.lede { grid-column: 1 / -1; margin: 2px 0 0; color: var(--ink-2); font-size: 13.5px; max-width: 92ch; }
+@media (max-width: 720px) { .appbar { grid-template-columns: minmax(0, 1fr); } .appmeta { justify-content: flex-start; } }
+
+/* 고정 바: 단계 스테퍼 + 탐색 집합 */
+.setbar { background: rgba(242, 244, 247, 0.9); -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); padding-block: 10px 12px; gap: 10px; margin-inline: -16px; padding-inline: 16px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .setbar { background: rgba(13, 17, 23, 0.88); } }
+:root[data-theme="dark"] .setbar { background: rgba(13, 17, 23, 0.88); }
+.stepnav { gap: 0; }
+.stepnav a { border: 0; background: transparent; padding: 4px 10px 4px 4px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink-3); gap: 8px; transition: background 0.15s, color 0.15s; }
+.stepnav a:hover { background: var(--panel); color: var(--ink); }
+.stepnav a b { min-width: 22px; height: 22px; border-radius: 999px; font-size: 11.5px; background: var(--panel); color: var(--ink-3); border: 1.5px solid var(--line-2); padding: 0 6px; }
+.stepnav a[aria-current="true"] { color: var(--ink); background: var(--panel); box-shadow: var(--shadow-1); }
+.stepnav a[aria-current="true"] b { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stepnav .sep { font-size: 0; width: 18px; height: 1.5px; background: var(--line-2); border-radius: 1px; margin: 0 2px; }
+.set-label { color: var(--accent-ink); letter-spacing: 0.06em; }
+.set-count { color: var(--ink-2); }
+.set-count b { font-size: 14px; }
+.set-count b.after { color: var(--attn); }
+
+/* 입력·버튼 */
+input[type="search"], input[type="number"], select { height: 32px; border-radius: 8px; border: 1px solid var(--line-2); background-color: var(--panel); padding: 0 10px; font-size: 13px; transition: border-color 0.15s, box-shadow 0.15s; }
+select { -webkit-appearance: none; appearance: none; padding-right: 28px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238a94a6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center; }
+input[type="search"] { padding-left: 30px; width: 230px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Ccircle cx='6' cy='6' r='4.2' fill='none' stroke='%238a94a6' stroke-width='1.5'/%3E%3Cpath d='M9.2 9.2l3 3' stroke='%238a94a6' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 10px center; }
+input[type="search"]:hover, input[type="number"]:hover, select:hover { border-color: var(--ink-3); }
+input:focus-visible, select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+:focus-visible { outline-color: var(--accent); }
+button.btn { height: 32px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); font-weight: 500; padding: 0 12px; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s; box-shadow: 0 1px 1px rgba(16, 24, 40, 0.04); }
+button.btn:hover { background: var(--bg-soft); border-color: var(--ink-3); }
+button.btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(76, 86, 214, 0.3); }
+button.btn.primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); opacity: 1; }
+button.btn.warn[aria-pressed="true"] { background: var(--attn); border-color: var(--attn); }
+button.btn.danger { background: var(--panel); border-color: color-mix(in srgb, var(--attn) 45%, var(--line-2)); color: var(--attn); }
+#demo-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.seg { background: var(--chip); border: 0; border-radius: 9px; padding: 2px; gap: 2px; }
+.seg button { border-radius: 7px; background: transparent; color: var(--ink-2); font-weight: 500; padding: 4px 11px; height: 28px; transition: background 0.15s, color 0.15s; }
+.seg button + button { border-left: 0; }
+.seg button:hover:not(:disabled) { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12), 0 0 0 1px rgba(16, 24, 40, 0.04); }
+input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+input[type="range"] { accent-color: var(--accent); }
+.ctl { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+
+/* 칩 */
+.chip { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 2px 3px 2px 9px; font-size: 12.5px; box-shadow: 0 1px 1px rgba(16, 24, 40, 0.04); }
+.chip .k { color: var(--ink-3); font-weight: 500; }
+.chip button { width: 20px; height: 20px; border-radius: 6px; }
+.chip.empty { box-shadow: none; }
+.chip.flt { background: var(--attn-soft); border-color: transparent; color: var(--ink); }
+.chip.flt .k { color: var(--attn); }
+
+/* 패널 */
+.panel { border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow-1); padding: 20px 22px 22px; gap: 14px; }
+.panel-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 8px 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.panel-head .tag { justify-self: start; }
+.panel-head p { grid-column: 1 / -1; max-width: 110ch; }
+.panel-head h2 { font-size: 18px; font-weight: 700; }
+.step { background: var(--accent-soft); color: var(--accent-ink); border-radius: 6px; padding: 3px 8px; font-size: 11px; letter-spacing: 0.05em; }
+.tag { background: transparent; color: var(--ink-3); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-size: 10.5px; }
+.panel-head p { font-size: 13.5px; color: var(--ink-2); line-height: 1.55; }
+.subhead { font-size: 13px; font-weight: 650; }
+.summary { font-size: 14px; line-height: 1.6; }
+.summary .big { font-size: 22px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; }
+.note { color: var(--ink-3); line-height: 1.55; }
+.legend { gap: 6px 14px; color: var(--ink-2); }
+.sw { border-radius: 3px; }
+.empty-state { background: var(--bg-soft); border: 1px dashed var(--line-2); border-radius: 10px; }
+.detail { border-top: 1px solid var(--line); }
+
+/* 조건 조합 필터 */
+.recipe { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.rrow { border: 1px solid var(--line); border-left: 3px solid var(--attn); border-radius: 8px; box-shadow: 0 1px 1px rgba(16, 24, 40, 0.03); }
+.rempty { background: var(--panel); border-radius: 8px; }
+
+/* 카메라 지도 */
+.cam-map canvas { border-radius: 12px; background: var(--bg-soft); }
+.cam-hint { border-radius: 8px; box-shadow: var(--shadow-1); font-weight: 500; }
+
+/* 궤적 small multiples */
+.sm-title { border-radius: 8px; }
+.sm-title b { font-weight: 650; }
+.sm-title[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+
+/* 툴팁 (어두운 말풍선) */
+.tip { background: var(--tip-bg); color: var(--tip-ink); border: 0; border-radius: 10px; padding: 9px 11px; box-shadow: var(--shadow-2); font-size: 12.5px; }
+.tip .ex { color: var(--tip-ink-2); }
+.tip .r span:first-child { color: var(--tip-ink-2); }
+
+/* 내보내기·비교 */
+#x-text { background: var(--bg-soft); border-radius: 10px; border-color: var(--line); }
+.cmp-save > div { background: var(--bg-soft); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; }
+.cmp-save > div + div { border-left-color: var(--attn); }
+.cmp-track { height: 8px; border-radius: 4px; background: var(--chip); }
+.cmp-track i { border-radius: 4px; }
+
+/* 상세 팝업 */
+dialog.ep { border: 0; border-radius: 16px; box-shadow: var(--shadow-2); }
+dialog.ep::backdrop { background: rgba(15, 23, 42, 0.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ep-head { padding: 14px 20px 12px; }
+.ep-head h2 { font-size: 18px; font-weight: 700; }
+.ep-head .x { border-color: var(--line-2); }
+.ep-head .x:hover { background: var(--bg-soft); }
+.vid-box video { border-radius: 10px; }
+.vid-badge { background: var(--accent); border-radius: 5px; padding: 1px 6px; font-weight: 500; }
+.ep-plots canvas { border-radius: 8px; }
+
+footer.foot { padding-top: 6px; border-top: 1px solid var(--line); }
 </style>
 
 <div class="wrap">
-  <header class="intro">
-    <h1>DROIDScope 탐색기</h1>
-    <p>DROID 1.0.1 로봇 시연 <span class="num" id="n-total">95,658</span>개를 물체·작업·환경별로 보고, 자동 큐레이션 점수가 무엇을 지우는지 확인해요. 행렬의 칸을 누르면 아래 view가 모두 그 집합으로 바뀝니다.</p>
+  <header class="appbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="34" height="34"><rect width="32" height="32" rx="9" fill="var(--accent)"/><g fill="#fff"><rect x="7.5" y="8" width="2.4" height="12" rx="1.2"/><rect x="11.6" y="8" width="2.4" height="7.5" rx="1.2" opacity=".7"/><rect x="15.7" y="8" width="2.4" height="9.5" rx="1.2" opacity=".85"/></g><circle cx="19.5" cy="19" r="5.2" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M23.3 22.8l3.4 3.4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+      <div class="brand-text"><h1>DROIDScope</h1><span class="brand-sub">로봇 시연 데이터를 보면서 고르는 도구</span></div>
+    </div>
+    <div class="appmeta"><span class="mchip">lerobot/droid_1.0.1</span><span class="mchip"><b class="num" id="n-total">95,658</b> episodes</span><span class="mchip">정보시각화 및 시각적 분석 · Team 4</span></div>
+    <p class="lede">내 작업과 내 로봇 환경에 맞는 시연을 고르는 과정을 단계별로 따라가요. 행렬 칸을 누르면 아래 모든 view가 그 집합으로 바뀌고, 거른 결과는 바로 episode 번호로 내보낼 수 있어요.</p>
   </header>
 
   <div class="setbar" id="setbar">
+    <nav class="stepnav" id="stepnav" aria-label="데이터 선별 단계">
+      <a href="#coverage" data-step="coverage"><b>1</b>찾기</a><span class="sep">→</span>
+      <a href="#impact" data-step="impact"><b>2</b>거르기 · 품질</a><span class="sep">→</span>
+      <a href="#camera" data-step="camera"><b>3</b>거르기 · 시점</a><span class="sep">→</span>
+      <a href="#episodes" data-step="episodes"><b>4</b>확인하기</a><span class="sep">→</span>
+      <a href="#export" data-step="export"><b>5</b>내보내기</a>
+      <a href="#comparison" data-step="comparison" style="margin-left:8px"><b>A/B</b>두 집합 비교</a>
+    </nav>
     <div class="setbar-inner">
       <span class="set-label">탐색 집합</span>
       <input type="search" id="q" placeholder="지시문 검색 (예: drawer, cup)" aria-label="지시문 검색">
@@ -145,15 +396,17 @@ footer.foot a { color: var(--accent); }
       </div>
       <button type="button" class="btn" id="demo-btn" aria-pressed="false" title="2차 발표 그림에 쓴 성공한 서랍 열기 시연 839개">발표 데모 집합</button>
       <div class="chips" id="chips"></div>
-      <button type="button" class="btn" id="reset-btn">초기화</button>
+      <div class="chips" id="fchips"></div>
+      <button type="button" class="btn warn" id="fon-btn" aria-pressed="true" hidden title="적용한 필터를 잠시 끄고 켜 봐요">필터 켜짐</button>
+      <button type="button" class="btn" id="reset-btn" title="탐색 조건만 지워요 (필터는 그대로)">조건 초기화</button>
       <span class="set-count" id="set-count"></span>
     </div>
   </div>
 
   <section class="panel" id="coverage">
     <div class="panel-head">
-      <h2>분포와 빈 칸</h2><span class="tag">T1 · T2</span>
-      <p>물체 × 작업 × 환경 중 두 가지를 행과 열로, 나머지 하나는 필터로 봐요. 점선 칸은 시연이 하나도 없는 조합이에요. 색을 품질 지표로 바꾸면 저품질 시연이 몰린 곳이 보여요.</p>
+      <span class="step">STEP 1</span><h2>찾기 · 물체 × 작업 분포와 빈 칸</h2><span class="tag">T1 · T2</span>
+      <p>물체 × 작업 × 환경 중 두 가지를 행과 열로, 나머지 하나는 필터로 봐요. 칸에 올리면 실제 지시문 예시가 보이고, 누르면 탐색 집합이 돼요. 점선 칸은 시연이 하나도 없는 조합이에요. 필터를 적용하면 남은 분포로 바뀌고, 필터 때문에 통째로 사라진 칸은 주황 점선으로 표시돼요.</p>
     </div>
     <div class="toolbar">
       <span class="ctl"><label for="mx-row">행</label><select id="mx-row"></select></span>
@@ -162,6 +415,7 @@ footer.foot a { color: var(--accent); }
       <span class="ctl"><label for="mx-color">색</label><select id="mx-color"></select></span>
       <span class="ctl"><label for="mx-top">표시 개수</label><select id="mx-top"><option value="12">12</option><option value="20" selected>20</option><option value="30">30</option></select></span>
       <span class="ctl"><input type="checkbox" id="mx-noinstr"><label for="mx-noinstr">지시문 없는 시연 포함</label></span>
+      <div class="seg" role="group" aria-label="필터 전후" id="mx-view"><button type="button" data-v="before">필터 전</button><button type="button" data-v="after">필터 후</button></div>
     </div>
     <div class="legend" id="mx-legend"></div>
     <div class="scroll-x" id="mx-box"></div>
@@ -170,10 +424,11 @@ footer.foot a { color: var(--accent); }
 
   <section class="panel" id="impact">
     <div class="panel-head">
-      <h2>자동 필터가 지우는 것</h2><span class="tag">T3 · T5</span>
-      <p>점수 하나로 나쁜 쪽 일부를 지웠을 때, 그룹마다 얼마나 남는지 봐요. 왼쪽 분포만 보면 고르게 지운 것 같지만, 오른쪽처럼 나누면 통째로 사라지는 그룹이 드러나요.</p>
+      <span class="step">STEP 2</span><h2>거르기 ① · 품질 필터와 잃는 것</h2><span class="tag">T3 · T5</span>
+      <p>점수 하나로 나쁜 쪽 일부를 지웠을 때 그룹마다 얼마나 남는지 봐요. 왼쪽 분포만 보면 고르게 지운 것 같지만, 오른쪽처럼 나누면 통째로 사라지는 그룹이 드러나요. 마음에 드는 규칙은 아래 '조건 조합 필터'에 추가해 함께 적용해요.</p>
     </div>
     <div class="toolbar">
+      <div class="seg" role="group" aria-label="미리보기 대상" id="c-mode"><button type="button" data-v="rule">규칙 하나 미리보기</button><button type="button" data-v="combo">적용한 필터 조합</button></div>
       <span class="ctl"><label for="c-score">점수</label><select id="c-score"></select></span>
       <span class="ctl"><label for="c-frac">지울 비율</label><input type="range" id="c-frac" min="0" max="50" step="5" value="30"><span class="num" id="c-frac-v">30%</span></span>
       <span class="ctl"><label for="c-scope">순위 기준</label><select id="c-scope"><option value="set">이 집합 안에서</option><option value="all">전체 데이터에서</option></select></span>
@@ -182,36 +437,70 @@ footer.foot a { color: var(--accent); }
     <p class="summary" id="c-summary"></p>
     <div class="grid2">
       <div><p class="subhead" id="c-hist-title">점수 분포</p><div id="c-hist"></div></div>
-      <div><p class="subhead">그룹별 남는 비율</p><div id="c-bars"></div></div>
+      <div><p class="subhead" id="c-bars-title">그룹별 남는 비율</p><div id="c-bars"></div></div>
     </div>
-    <details id="c-ids">
-      <summary>남길 시연의 episode 번호 보기 (Subset 바구니)</summary>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
-        <textarea id="c-ids-text" readonly aria-label="남길 시연 episode 번호"></textarea>
-        <div class="toolbar"><button type="button" class="btn" id="c-copy">번호 복사</button><span class="note" id="c-ids-note"></span></div>
+    <div class="recipe" id="recipe">
+      <div class="recipe-head"><h3>조건 조합 필터</h3><span class="note">규칙을 고르거나 직접 만들어 함께 적용해요. 적용 결과는 1단계 행렬과 아래 모든 view, 내보내기에 반영돼요. 점수가 없는 시연은 지우지 않아요.</span></div>
+      <div class="toolbar">
+        <button type="button" class="btn primary" id="r-add-preview">＋ 지금 미리보는 규칙 추가</button>
+        <span class="ctl"><label for="r-preset">고르기</label><select id="r-preset"></select></span>
+        <span class="ctl"><span>직접 만들기</span><select id="r-metric" aria-label="지표"></select><select id="r-op" aria-label="조건"><option value="lt">보다 작으면</option><option value="gt">보다 크면</option></select><input type="number" id="r-val" aria-label="기준값"><span id="r-unit"></span><span>지우기</span><button type="button" class="btn" id="r-add-custom">추가</button></span>
       </div>
-    </details>
+      <div class="rlist" id="r-list"></div>
+      <p class="summary" id="r-summary"></p>
+      <div class="toolbar"><button type="button" class="btn" id="r-to-matrix">↑ 행렬에서 남은 분포 보기</button><button type="button" class="btn" id="r-clear">필터 모두 지우기</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="camera">
+    <div class="panel-head">
+      <span class="step">STEP 3</span><h2>거르기 ② · 카메라 시점 지도</h2><span class="tag">T2 · T5</span>
+      <p>로봇을 위에서 본 지도예요. 점 하나가 한 시연의 외부 카메라 위치, 짧은 선이 보는 방향이에요. 지도를 눌러 내 로봇의 카메라 위치를 찍으면(작업 공간 쪽을 보도록 놓여요) 거리·각도 기준 안의 시연만 남아요. 주황 화살표 끝을 끌면 방향을, 가운데를 끌면 위치를 바꿔요.</p>
+    </div>
+    <div class="grid-cam">
+      <div class="cam-map" id="cam-map"><canvas id="cam-cv"></canvas><div class="cam-hint" id="cam-hint">지도를 눌러 내 카메라 위치를 찍어 보세요</div></div>
+      <div class="cam-side">
+        <div class="toolbar">
+          <span class="ctl"><label for="cam-which">외부 카메라</label><select id="cam-which"><option value="any">둘 중 하나라도</option><option value="1">1번 카메라만</option><option value="2">2번 카메라만</option></select></span>
+          <span class="ctl"><input type="checkbox" id="cam-on"><label for="cam-on">시점 필터 적용</label></span>
+        </div>
+        <div class="toolbar">
+          <span class="ctl"><label for="cam-dist">거리 기준</label><input type="range" id="cam-dist" min="5" max="60" step="1" value="25"><span class="num" id="cam-dist-v">25 cm</span></span>
+          <span class="ctl"><label for="cam-ang">각도 기준</label><input type="range" id="cam-ang" min="5" max="90" step="1" value="25"><span class="num" id="cam-ang-v">25°</span></span>
+          <span class="ctl"><label for="cam-z">목표 높이</label><input type="range" id="cam-z" min="10" max="100" step="1" value="45"><span class="num" id="cam-z-v">0.45 m</span></span>
+        </div>
+        <div class="toolbar"><button type="button" class="btn" id="cam-common">가장 흔한 시점에 놓기</button><button type="button" class="btn" id="cam-clear">목표 지우기</button></div>
+        <p class="summary" id="cam-summary"></p>
+        <div><p class="subhead">기준을 좁힐수록 남는 시연 수</p><div id="cam-curve"></div></div>
+        <div class="kv" id="cam-kv"></div>
+      </div>
+    </div>
+    <p class="note" id="cam-note"></p>
   </section>
 
   <section class="panel" id="episodes">
     <div class="panel-head">
-      <h2>시연의 시간 구조와 접근 방식</h2><span class="tag">T3 · T4</span>
-      <p>한 줄이 시연 하나예요. 정렬과 묶기를 바꿔 보고, 줄이나 궤적 위에 올리면 서로 강조돼요. 궤적은 잡는 지점을 원점에, 당기는 방향을 왼쪽에 맞췄어요.</p>
+      <span class="step">STEP 4</span><h2>확인하기 · 시연의 시간 구조와 궤적</h2><span class="tag">T3 · T4</span>
+      <p>한 줄이 시연 하나예요. 정렬과 묶기를 바꿔 보고, 줄이나 궤적 위에 올리면 서로 강조돼요. 누르면 지시문·지표와 함께 영상(▶ 표시된 시연)을 팝업으로 확인해요. 궤적은 '잡는 지점 기준'(어떻게 접근하나)과 '로봇 기준'(작업 공간의 어디를 쓰나, 특이한 위치는 주황) 좌표계로 바꿔 볼 수 있어요.</p>
     </div>
     <div class="grid-ab">
       <div class="bc-wrap">
         <div class="toolbar">
+          <span class="ctl"><label for="a-fam">궤적 종류</label><select id="a-fam"></select></span>
           <span class="ctl"><label for="a-sort">정렬</label><select id="a-sort"></select></span>
           <button type="button" class="btn" id="a-dir" aria-label="정렬 방향">내림차순</button>
           <span class="ctl"><label for="a-group">묶기</label><select id="a-group"></select></span>
-          <span class="ctl"><label for="a-align">시간 기준</label><select id="a-align"><option value="rec">녹화 시작</option><option value="motion">움직임 시작</option></select></span>
+          <span class="ctl"><label for="a-align">시간 기준</label><select id="a-align"><option value="rec">녹화 시작</option><option value="motion">움직임 시작</option><option value="grasp">잡기 시작</option></select></span>
           <span class="ctl"><label for="a-rows">행 수</label><select id="a-rows"><option>150</option><option selected>300</option><option>600</option><option>1200</option></select></span>
+          <span class="ctl"><label for="a-rowh">행 두께</label><select id="a-rowh"><option value="auto" selected>자동 (한 화면에 맞춤)</option><option value="4">4 px</option><option value="6">6 px</option><option value="9">9 px</option><option value="14">14 px</option><option value="20">20 px</option></select></span>
+          <span class="ctl"><input type="checkbox" id="a-vid"><label for="a-vid">▶ 영상 있는 시연만</label></span>
         </div>
         <div class="legend" id="a-legend"></div>
         <div id="a-box"></div>
       </div>
       <div>
         <div class="toolbar">
+          <span class="ctl"><label for="b-frame">좌표계</label><select id="b-frame"><option value="aligned">잡는 지점 기준 (접근 방식 비교)</option><option value="robot">로봇 기준 (작업 공간 비교)</option></select></span>
           <span class="ctl"><label for="b-view">보기</label><select id="b-view"><option value="side">옆에서 (x–z)</option><option value="top">위에서 (x–y)</option></select></span>
           <span class="ctl"><label for="b-k">접근 방식 군집 수</label><select id="b-k"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></span>
         </div>
@@ -219,12 +508,62 @@ footer.foot a { color: var(--accent); }
         <p class="note" id="b-note"></p>
       </div>
     </div>
-    <div class="detail" id="detail">줄이나 궤적을 누르면 그 시연의 정보가 여기 나와요.</div>
+    <div class="detail" id="detail">줄이나 궤적을 누르면 그 시연의 상세 정보와 영상이 팝업으로 열려요.</div>
+  </section>
+
+  <section class="panel" id="export">
+    <div class="panel-head">
+      <span class="step">STEP 5</span><h2>내보내기 · episode 번호 목록</h2><span class="tag">T5</span>
+      <p>지금 탐색 집합에 조건 조합 필터를 적용하고 남은 시연이에요. 번호 목록을 복사하거나 파일로 저장해 학습 스크립트에 바로 넣어요. JSON에는 고른 조건과 필터도 함께 적혀 있어 같은 집합을 다시 만들 수 있어요.</p>
+    </div>
+    <p class="summary" id="x-summary"></p>
+    <div id="x-excl-wrap" hidden><p class="subhead">상세 팝업에서 직접 뺀 시연 <span class="note">(× 를 누르면 다시 넣어요)</span></p><div class="chips" id="x-excl"></div></div>
+    <div class="toolbar">
+      <span class="ctl"><label for="x-fmt">형식</label><select id="x-fmt"><option value="csv">쉼표로 구분한 번호</option><option value="json">JSON (조건·필터 포함)</option><option value="py">Python 리스트</option></select></span>
+      <button type="button" class="btn primary" id="x-copy">복사</button>
+      <button type="button" class="btn" id="x-save">파일로 저장</button>
+      <span class="note" id="x-note"></span>
+    </div>
+    <textarea id="x-text" readonly aria-label="내보낼 episode 번호"></textarea>
+  </section>
+
+  <section class="panel" id="comparison">
+    <div class="panel-head">
+      <span class="step">A/B</span><h2>두 집합 비교</h2><span class="tag">COMPARISON</span>
+      <p>① 위에서 조건을 고르고 집합 1에 저장 → ② 조건이나 필터를 바꾸고 집합 2에 저장 → ③ 아래에서 차이를 확인해요. 저장할 때 조건과 필터도 함께 고정돼요.</p>
+    </div>
+    <div class="toolbar"><span class="ctl"><label for="cmp-basis">저장 대상</label><select id="cmp-basis"><option value="final">필터 적용 후 남은 시연</option><option value="all">탐색 집합 전체 (필터 전)</option></select></span><span class="note" id="cmp-current"></span></div>
+    <div class="cmp-save">
+      <div><h3><span class="tag" style="color:var(--accent-ink);background:var(--accent-soft);border-color:transparent">A</span>집합 1 · 기준</h3><p class="cmp-saved" id="cmp-a">—</p><p class="note" id="cmp-cond-a">아직 저장하지 않았어요.</p><div><button type="button" class="btn" id="cmp-save-a">지금 집합을 집합 1에 저장</button></div></div>
+      <div><h3><span class="tag" style="color:var(--attn);background:var(--attn-soft);border-color:transparent">B</span>집합 2 · 비교</h3><p class="cmp-saved" id="cmp-b">—</p><p class="note" id="cmp-cond-b">집합 1을 저장한 뒤 조건을 바꿔 저장해요.</p><div><button type="button" class="btn" id="cmp-save-b" disabled>지금 집합을 집합 2에 저장</button></div></div>
+    </div>
+    <div id="cmp-empty" class="detail">두 집합을 저장하면 같은 기준으로 나란히 비교해요.</div>
+    <div id="cmp-result" hidden>
+      <p class="summary" id="cmp-summary"></p>
+      <div class="grid2" style="margin-top:10px">
+        <div>
+          <div class="toolbar"><p class="subhead" style="margin:0">구성 비교</p><select id="cmp-axis" aria-label="구성 기준"><option value="site">환경</option><option value="verb">작업</option><option value="obj">물체</option></select></div>
+          <div class="legend" style="margin:6px 0"><span><span class="sw" style="background:var(--accent)"></span>A 집합 1</span><span><span class="sw" style="background:var(--attn)"></span>B 집합 2</span><span>각 집합 안의 비율 · 차이가 큰 6개</span></div>
+          <div id="cmp-chart"></div>
+        </div>
+        <div>
+          <p class="subhead">품질 단서 · 중앙값</p>
+          <table class="cmp-table"><thead><tr><th>지표</th><th>A · 집합 1</th><th>B · 집합 2</th></tr></thead><tbody id="cmp-metrics"></tbody></table>
+          <p class="note" style="margin-top:6px">n은 점수가 있는 시연 수예요. 지표 차이가 학습 성능 차이를 뜻하지는 않아요.</p>
+        </div>
+      </div>
+      <details id="cmp-proof" style="margin-top:12px"><summary>차이를 만든 시연 확인</summary>
+        <div class="toolbar" style="margin-top:8px"><select id="cmp-evidence-mode" aria-label="영역"><option value="onlyA">집합 1에만 있는 시연</option><option value="onlyB">집합 2에만 있는 시연</option><option value="common">공통 시연</option></select><button type="button" class="btn" id="cmp-prev">이전</button><button type="button" class="btn" id="cmp-next">다음</button><span class="note" id="cmp-evidence-count"></span></div>
+        <div id="cmp-evidence-list"></div>
+      </details>
+    </div>
+    <p class="note">비교만으로 위 패널의 선택은 바뀌지 않아요. 저장은 이 탭에서만 유지되고 새로고침하면 초기화돼요.</p>
   </section>
 
   <footer class="foot" id="foot"></footer>
 </div>
 <div class="tip" id="tip" hidden></div>
+<dialog class="ep" id="ep-modal" aria-labelledby="ep-title"></dialog>
 
 <script id="droid-data" type="application/json">__DATA__</script>
 <script>
@@ -232,8 +571,8 @@ footer.foot a { color: var(--accent); }
 "use strict";
 // ------------------------------------------------------------------ data
 const D = JSON.parse(document.getElementById("droid-data").textContent);
-const N = D.meta.episodes, FPS = D.meta.fps, NAP = D.meta.approach_points || 24;
-function dec(s, T) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }
+const N = D.meta.episodes, FPS = D.meta.fps, NAP = D.meta.approach_points || 24, NAF = D.meta.after_points || 0;
+function dec(s, T) { const b = atob(s || ""), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }
 const E = {
   verb: dec(D.ep.verb, Uint8Array), obj: dec(D.ep.obj, Uint8Array), site: dec(D.ep.site, Uint8Array), succ: dec(D.ep.succ, Uint8Array),
   grasp: dec(D.ep.grasp, Uint8Array), ins: dec(D.ep.ins, Uint16Array),
@@ -245,8 +584,22 @@ const FR = {
   mode: dec(D.fr.mode, Uint8Array), ang: dec(D.fr.ang, Int16Array), sb: dec(D.fr.sb, Uint16Array), hs: dec(D.fr.hs, Uint16Array), app: dec(D.fr.app, Int16Array),
 };
 const NF = FR.eid.length;
-const frameOf = new Int32Array(N).fill(-1);
-for (let j = 0; j < NF; j++) frameOf[FR.eid[j]] = j;
+FR.fam = D.fr.fam ? dec(D.fr.fam, Uint8Array) : new Uint8Array(NF);
+FR.gidx = D.fr.gidx ? dec(D.fr.gidx, Uint16Array) : new Uint16Array(NF).fill(65535);
+FR.aft = D.fr.aft && NAF ? dec(D.fr.aft, Int16Array) : null;
+// 정렬 원점(잡기·접촉 지점)과 회전: 정렬한 궤적을 로봇 base 기준 좌표로 되돌릴 때 씀
+FR.org = D.fr.org ? dec(D.fr.org, Int16Array) : null;
+FR.cr = new Float32Array(NF); FR.sr = new Float32Array(NF);
+if (D.fr.rot) { const r = dec(D.fr.rot, Int16Array); for (let j = 0; j < NF; j++) { const a = r[j] === -32768 ? 0 : r[j] / 10000; FR.cr[j] = Math.cos(a); FR.sr[j] = Math.sin(a); } }
+const hasOrg = j => !!FR.org && FR.org[j * 3] !== -32768;
+const orgPt = j => [FR.org[j * 3] / 1000, FR.org[j * 3 + 1] / 1000, FR.org[j * 3 + 2] / 1000];
+function basePt(j, qx, qy, qz) { const c = FR.cr[j], s = FR.sr[j], o = j * 3; return [qx * c + qy * s + FR.org[o] / 1000, -qx * s + qy * c + FR.org[o + 1] / 1000, qz + FR.org[o + 2] / 1000]; }
+const FAMS = D.fams && D.fams.length ? D.fams : [{ key: "drawer", label: "서랍", desc: "지시문에 'drawer'가 들어간 시연", n: NF }];
+const FOF = FAMS.map(() => new Int32Array(N).fill(-1));     // 궤적 종류별 episode → frame 번호
+const famCount = FAMS.map(() => 0);
+for (let j = 0; j < NF; j++) { FOF[FR.fam[j]][FR.eid[j]] = j; famCount[FR.fam[j]]++; }
+let AF = 0;                                                   // 지금 보는 궤적 종류
+let frameOf = FOF[0];
 const fLen = new Int32Array(NF), fLead = new Int32Array(NF);
 for (let j = 0; j < NF; j++) {
   let L = 0; for (let r = FR.off[j]; r < FR.off[j + 1]; r++) L += FR.rn[r];
@@ -260,13 +613,35 @@ const instrLow = D.instr.map(s => s.toLowerCase());
 let seed = 7; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const TIE = new Float32Array(N); for (let i = 0; i < N; i++) TIE[i] = rnd();
 
+// 카메라: 고유 카메라 표 + episode별 외부 카메라 1·2 번호
+const CAM = (() => {
+  if (!D.cam || !D.cam.c1) return null;
+  const p = dec(D.cam.pos, Int16Array), d = dec(D.cam.dir, Int16Array), NU = p.length / 3;
+  const P = new Float32Array(NU * 3), V = new Float32Array(NU * 3), ok = new Uint8Array(NU);
+  for (let u = 0; u < NU; u++) {
+    for (let k = 0; k < 3; k++) { P[u * 3 + k] = p[u * 3 + k] / 1000; V[u * 3 + k] = d[u * 3 + k] / 10000; }
+    const pn = Math.hypot(P[u * 3], P[u * 3 + 1], P[u * 3 + 2]), vn = Math.hypot(V[u * 3], V[u * 3 + 1], V[u * 3 + 2]);
+    ok[u] = pn > 0.05 && vn > 0.5 ? 1 : 0;
+  }
+  return { NU, P, V, ok, c1: dec(D.cam.c1, Uint16Array), c2: dec(D.cam.c2, Uint16Array) };
+})();
+
+// 데모 영상
+const VID = (() => {
+  const v = D.video || {}; const eids = v.eid ? dec(v.eid, Int32Array) : new Int32Array(0);
+  const off = v.off ? dec(v.off, Uint32Array) : new Uint32Array(1), xyz = v.xyz ? dec(v.xyz, Int16Array) : new Int16Array(0);
+  const idx = new Int32Array(N).fill(-1); eids.forEach((e, k) => idx[e] = k);
+  return { eids, off, xyz, idx, step: v.step || 3, views: v.views || ["외부 카메라 1", "외부 카메라 2", "손목 카메라"], files: v.files || {} };
+})();
+const hasVid = e => VID.idx[e] >= 0;
+
 const AX = {
   obj: { label: "물체", codes: E.obj, names: D.objects, other: "그 밖의 물체" },
   verb: { label: "작업 (동사)", codes: E.verb, names: D.verbs, other: "그 밖의 동사" },
   site: { label: "환경 (수집 장소)", codes: E.site, names: D.sites, other: "그 밖의 장소" },
 };
 const SPECIAL = { obj: [0], verb: [0] };          // '(지시문 없음)' 코드
-const VERB_KO = { put: "놓기", move: "옮기기", pick: "집기", remove: "꺼내기·치우기", take: "가져가기", open: "열기", close: "닫기", turn: "돌리기·켜고 끄기",
+const VERB_KO = { put: "놓기·넣기", move: "옮기기", pick: "집기", remove: "꺼내기·치우기", take: "가져가기", open: "열기", close: "닫기", turn: "돌리기·켜고 끄기",
   press: "누르기", push: "밀기", wipe: "닦기", pour: "붓기", fold: "접기", slide: "밀어 옮기기", pull: "당기기", hang: "걸기", stack: "쌓기", unfold: "펴기",
   flip: "뒤집기", stir: "젓기", lift: "들어 올리기", uncover: "덮개 벗기기", cover: "덮기", rotate: "돌리기", unstack: "쌓은 것 내리기", scoop: "뜨기",
   unhang: "걸린 것 내리기", straighten: "곧게 펴기", twist: "비틀기", empty: "비우기", erase: "지우기", separate: "떼어 놓기" };
@@ -277,35 +652,45 @@ const SCORES = {
   jerk: { label: "jerk (큰 쪽 삭제)", short: "jerk", lowBad: false, fmt: v => v.toFixed(2) },
   idle: { label: "정지 비율 (큰 쪽 삭제)", short: "정지 비율", lowBad: false, fmt: v => (v * 100).toFixed(0) + "%" },
 };
+// 조건 조합 필터에서 쓰는 지표 (값은 원래 단위; idle은 입력만 %)
+const MET = {
+  eff: { label: "경로 효율", get: i => F.eff[i], fmt: v => v.toFixed(2), unit: "", scale: 1, step: 0.05, def: ["lt", 0.4] },
+  dur: { label: "시연 길이", get: i => F.dur[i], fmt: v => v.toFixed(1) + " s", unit: "s", scale: 1, step: 1, def: ["gt", 60] },
+  jerk: { label: "jerk", get: i => F.jerk[i], fmt: v => v.toFixed(2), unit: "", scale: 1, step: 0.1, def: ["gt", 3] },
+  idle: { label: "정지 비율", get: i => F.idle[i], fmt: v => (v * 100).toFixed(0) + "%", unit: "%", scale: 100, step: 1, def: ["gt", 40] },
+  grasp: { label: "잡기 횟수", get: i => E.grasp[i], fmt: v => v.toFixed(0) + "회", unit: "회", scale: 1, step: 1, def: ["lt", 1] },
+};
 const COLORS = {
   count: { label: "시연 수", kind: "count" },
+  keep: { label: "필터 후 남는 비율", kind: "rate", bad: "low", fmt: v => (v * 100).toFixed(0) + "%" },
   succ: { label: "성공률", kind: "rate", bad: "low", fmt: v => (v * 100).toFixed(0) + "%" },
   idle: { label: "정지 비율 (중앙값)", kind: "median", src: "idle", bad: "high", fmt: v => (v * 100).toFixed(0) + "%" },
   eff: { label: "경로 효율 (중앙값)", kind: "median", src: "eff", bad: "low", fmt: v => v.toFixed(2) },
   jerk: { label: "jerk (중앙값)", kind: "median", src: "jerk", bad: "high", fmt: v => v.toFixed(2) },
   dur: { label: "시연 길이 (중앙값)", kind: "median", src: "dur", bad: "high", fmt: v => v.toFixed(1) + " s" },
   nograsp: { label: "잡기 없는 시연 비율", kind: "rate", bad: "high", fmt: v => (v * 100).toFixed(0) + "%" },
-  drop: { label: "자동 필터 삭제율", kind: "rate", bad: "high", fmt: v => (v * 100).toFixed(0) + "%" },
+  drop: { label: "자동 필터 삭제율 (미리보기 규칙)", kind: "rate", bad: "high", fmt: v => (v * 100).toFixed(0) + "%" },
 };
 const SORTS = {
   idle: { label: "정지 비율", get: (e, j) => F.idle[e] }, sb: { label: "대기 시간", get: (e, j) => fSb(j) }, hs: { label: "작업 중 정지 시간", get: (e, j) => fHs(j) },
   dur: { label: "시연 길이", get: (e, j) => F.dur[e] }, eff: { label: "경로 효율", get: (e, j) => F.eff[e] }, jerk: { label: "jerk", get: (e, j) => F.jerk[e] },
-  grasp: { label: "잡기 횟수", get: (e, j) => E.grasp[e] }, ang: { label: "접근각", get: (e, j) => fAng(j) }, eid: { label: "episode 번호", get: (e, j) => e },
+  grasp: { label: "잡기 횟수", get: (e, j) => E.grasp[e] }, ang: { label: "접근각", get: (e, j) => fAng(j) },
+  ws: { label: "작업 위치 특이도", get: (e, j) => OUT.score[j] }, eid: { label: "episode 번호", get: (e, j) => e },
 };
 const STATE_LABEL = ["이동", "작업 중 정지", "gripper 닫힘", "움직이기 전·끝난 뒤 대기"];
+const WORK = [0.5, 0, 0.05];                         // 목표 카메라를 처음 놓을 때 바라보게 하는 작업 공간 중심 (m)
 
 // ------------------------------------------------------------------ state
 const S = {
-  f: { verb: null, obj: null, site: null, succ: "ok", q: "", demo: false, group: null },
-  mx: { row: "obj", col: "verb", color: "count", top: 20, noinstr: false },
-  c: { score: "eff", frac: 0.3, scope: "set", group: "approach" },
-  a: { sort: "idle", desc: true, group: "none", align: "rec", rows: 300 },
-  b: { view: "side", k: 3 },
+  f: { verb: null, obj: null, site: null, succ: "all", q: "", demo: false, group: null },
+  mx: { row: "obj", col: "verb", color: "count", top: 20, noinstr: false, view: "after" },
+  c: { score: "eff", frac: 0.3, scope: "set", group: "approach", mode: "rule" },
+  rules: [], fon: true, excl: new Set(),       // excl: 상세 팝업에서 '이 데이터 제거'로 뺀 episode
+  cam: { on: false, target: null, dist: 0.25, ang: 25, which: "any" },
+  a: { sort: "idle", desc: true, group: "none", align: "rec", rows: 300, rowH: "auto", fam: "auto", vid: false },
+  b: { view: "side", k: 3, frame: "aligned" },      // frame: aligned = 잡는 지점 기준, robot = 로봇 base 기준
   hover: -1, sel: -1,
 };
-const vi = (axis, name) => AX[axis].names.indexOf(name);
-S.f.verb = vi("verb", "open"); S.f.obj = vi("obj", "drawer");
-if (S.f.verb < 0) S.f.verb = null; if (S.f.obj < 0) S.f.obj = null;
 
 // ------------------------------------------------------------------ helpers
 const $ = id => document.getElementById(id);
@@ -315,6 +700,7 @@ function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, t
 function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 function hex2rgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function mix(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; }
+function rgba(hex, a) { const [r, g, b] = hex2rgb(hex); return `rgba(${r},${g},${b},${a})`; }
 function median(arr) { const a = arr.filter(v => !Number.isNaN(v)).sort((x, y) => x - y); if (!a.length) return NaN; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
 function quantile(sorted, q) { if (!sorted.length) return NaN; const p = (sorted.length - 1) * q, lo = Math.floor(p), hi = Math.ceil(p); return sorted[lo] + (sorted[hi] - sorted[lo]) * (p - lo); }
 function niceTicks(lo, hi, n) { const span = hi - lo; if (!(span > 0)) return [lo]; const step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const err = step0 / mag; const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10)); return out; }
@@ -330,6 +716,9 @@ function showTip(html, x, y) {
 function hideTip() { tip.hidden = true; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function row(k, v) { return `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`; }
+const f1 = (v, d, u) => Number.isNaN(v) ? "-" : v.toFixed(d) + (u || "");
+const pct = v => Number.isNaN(v) ? "-" : (v * 100).toFixed(0) + "%";
+const famLabel = f => FAMS[f] ? FAMS[f].label : "";
 
 // ------------------------------------------------------------------ 집합 계산
 let qCache = { q: null, m: null };
@@ -340,7 +729,7 @@ function qMask() {
   for (let i = 1; i < instrLow.length; i++) { const s = instrLow[i]; let ok = true; for (const t of toks) if (!s.includes(t)) { ok = false; break; } if (ok) m[i] = 1; }
   qCache = { q, m }; return m;
 }
-function baseMask(except) {                     // 접근 방식 필터를 뺀 집합
+function baseMask(except) {                     // 접근 방식 필터를 뺀 탐색 집합
   const m = new Uint8Array(N), qm = qMask(), f = S.f;
   const useV = f.verb !== null && !except.has("verb"), useO = f.obj !== null && !except.has("obj"), useS = f.site !== null && !except.has("site");
   for (let i = 0; i < N; i++) {
@@ -355,39 +744,125 @@ function baseMask(except) {                     // 접근 방식 필터를 뺀 �
   }
   return m;
 }
-// 접근 방식 군집 (탐색 집합 안의 궤적 episode로 다시 계산)
+
+// ------------------------------------------------------------------ 조건 조합 필터 (규칙 = 고정된 기준값)
+let ruleId = 1;
+function ruleLabel(r) { const m = MET[r.metric]; return `${m.label} ${r.op === "lt" ? "<" : r.op === "le" ? "≤" : r.op === "gt" ? ">" : "≥"} ${m.fmt(r.value)} 지움`; }
+function ruleDrop(r, i) { const v = MET[r.metric].get(i); if (Number.isNaN(v)) return false; return r.op === "lt" ? v < r.value : r.op === "le" ? v <= r.value : r.op === "gt" ? v > r.value : v >= r.value; }
+function camOn() { return !!(CAM && S.cam.on && S.cam.target); }
+// '필터 켜짐/꺼짐'은 점수·시점 규칙만 끄고 켬. 직접 제거는 사용자가 정한 것이라 항상 적용
+function filtersActive() { return (S.fon && (S.rules.length > 0 || camOn())) || S.excl.size > 0; }
+let keepCache = { key: "", q: null, c: null, x: null, all: null };
+function camKey() { const t = S.cam.target; return camOn() ? [t.p.map(v => v.toFixed(3)), t.d.map(v => v.toFixed(3)), S.cam.dist, S.cam.ang, S.cam.which].join("|") : "off"; }
+function keepMasks() {
+  const key = S.fon + ":" + JSON.stringify(S.rules.map(r => [r.metric, r.op, r.value])) + ":" + camKey() + ":" + [...S.excl].join(",");
+  if (key === keepCache.key) return keepCache;
+  const q = new Uint8Array(N).fill(1), c = new Uint8Array(N).fill(1), x = new Uint8Array(N).fill(1);
+  if (S.fon) {
+    for (const r of S.rules) for (let i = 0; i < N; i++) if (q[i] && ruleDrop(r, i)) q[i] = 0;
+    if (camOn()) { const pass = camPassUnique(S.cam.dist, S.cam.ang); for (let i = 0; i < N; i++) c[i] = camPassEp(i, pass) ? 1 : 0; }
+  }
+  for (const e of S.excl) x[e] = 0;
+  const all = new Uint8Array(N); for (let i = 0; i < N; i++) all[i] = q[i] & c[i] & x[i];
+  keepCache = { key, q, c, x, all };
+  return keepCache;
+}
+function toggleExclude(e) { if (S.excl.has(e)) S.excl.delete(e); else S.excl.add(e); render(); }
+function exclList(n) { const l = [...S.excl].sort((a, b) => a - b); return l.length > n ? l.slice(0, n).join(", ") + ` 외 ${l.length - n}개` : l.join(", "); }
+function addRule(r) { r.id = ruleId++; S.rules.push(r); }
+function rankCut(score, frac, mask) {      // 나쁜 쪽 frac 경계값 → 규칙 (같은 값은 함께 지움)
+  const v = F[score], low = SCORES[score].lowBad, xs = [];
+  for (let i = 0; i < N; i++) if ((!mask || mask[i]) && !Number.isNaN(v[i])) xs.push(v[i]);
+  if (!xs.length || frac <= 0) return null;
+  xs.sort((a, b) => low ? a - b : b - a);
+  const nd = Math.max(1, Math.round(frac * xs.length)), cut = xs[nd - 1];
+  const edge = low ? cut >= xs[xs.length - 1] : cut <= xs[xs.length - 1];
+  return { metric: score, op: low ? (edge ? "lt" : "le") : (edge ? "gt" : "ge"), value: cut };
+}
+const PRESETS = [
+  { key: "eff30", label: "경로 효율 하위 30% (전체 기준)", make: () => [[rankCut("eff", 0.3, null), "경로 효율 하위 30% · 전체 데이터 기준"]] },
+  { key: "jerk10", label: "jerk 상위 10% (전체 기준)", make: () => [[rankCut("jerk", 0.1, null), "jerk 상위 10% · 전체 데이터 기준"]] },
+  { key: "idle20", label: "정지 비율 상위 20% (전체 기준)", make: () => [[rankCut("idle", 0.2, null), "정지 비율 상위 20% · 전체 데이터 기준"]] },
+  { key: "common", label: "흔한 자동 큐레이션 조합 (효율 하위 20% + jerk 상위 10% + 길이 상위 10%)", make: () => [[rankCut("eff", 0.2, null), "경로 효율 하위 20% · 전체 기준"], [rankCut("jerk", 0.1, null), "jerk 상위 10% · 전체 기준"], [rankCut("dur", 0.1, null), "시연 길이 상위 10% · 전체 기준"]] },
+  { key: "nograsp", label: "잡기 없는 시연 지우기", make: () => [[{ metric: "grasp", op: "lt", value: 1 }, "gripper를 한 번도 닫지 않은 시연"]] },
+];
+
+// ------------------------------------------------------------------ 카메라 시점 규칙
+function camGeom(u) {                                 // 고유 카메라 u와 목표 사이 (거리 m, 각도 °)
+  const t = S.cam.target, P = CAM.P, V = CAM.V;
+  const dx = P[u * 3] - t.p[0], dy = P[u * 3 + 1] - t.p[1], dz = P[u * 3 + 2] - t.p[2];
+  const dot = V[u * 3] * t.d[0] + V[u * 3 + 1] * t.d[1] + V[u * 3 + 2] * t.d[2];
+  return [Math.hypot(dx, dy, dz), Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI];
+}
+let geomCache = { key: "", d: null, a: null };
+function camGeomAll() {
+  const t = S.cam.target, key = t ? t.p.join(",") + "|" + t.d.join(",") : "";
+  if (key === geomCache.key) return geomCache;
+  const d = new Float32Array(CAM.NU).fill(Infinity), a = new Float32Array(CAM.NU).fill(Infinity);
+  if (t) for (let u = 0; u < CAM.NU; u++) if (CAM.ok[u]) { const g = camGeom(u); d[u] = g[0]; a[u] = g[1]; }
+  geomCache = { key, d, a }; return geomCache;
+}
+function camPassUnique(dist, ang) { const g = camGeomAll(), p = new Uint8Array(CAM.NU); for (let u = 0; u < CAM.NU; u++) p[u] = g.d[u] <= dist && g.a[u] <= ang ? 1 : 0; return p; }
+function camPassEp(i, pass) { const w = S.cam.which; return (w !== "2" && pass[CAM.c1[i]]) || (w !== "1" && pass[CAM.c2[i]]) ? true : false; }
+
+// ------------------------------------------------------------------ 접근 방식 군집 (탐색 집합 안의 궤적 episode로 다시 계산)
 let CL = { key: "", groups: [], gOf: null, meds: [] };
-function clusterKey(base) { let h = 2166136261; for (let j = 0; j < NF; j++) if (base[FR.eid[j]]) h = Math.imul(h ^ j, 16777619); return h + ":" + S.b.k; }
+function clusterKey(base) { let h = 2166136261; for (let j = 0; j < NF; j++) if (FR.fam[j] === AF && base[FR.eid[j]]) h = Math.imul(h ^ j, 16777619); return h + ":" + S.b.k + ":" + AF; }
 function appPt(j, p, d) { return FR.app[(j * NAP + p) * 3 + d] / 1000; }
+function aftPt(j, p, d) { return FR.aft[(j * NAF + p) * 3 + d] / 1000; }
+function nameClusters(stats, k) {
+  const names = new Array(k).fill(null);
+  if (FAMS[AF].key === "pickplace") {
+    // 옮기는 방향을 +x로 맞췄으므로, 접근 시작점이 어느 쪽인지로 나뉜다 (넣기 시연은 대부분 위에서 50~65°로 내려옴)
+    stats.forEach(s => {
+      const sx = median(s.mem.map(j => appPt(j, 0, 0))), sy = median(s.mem.map(j => appPt(j, 0, 1)));
+      names[s.c] = sx < -0.03 ? "놓을 곳 반대편에서" : sy > 0.05 ? "놓을 곳 쪽 · 왼편에서" : sy < -0.05 ? "놓을 곳 쪽 · 오른편에서" : "놓을 곳 쪽에서";
+    });
+  } else {
+    stats.forEach(s => { if (s.ang < 10) names[s.c] = "아래에서 올려 잡기"; });
+    const rest = stats.filter(s => names[s.c] === null);
+    if (rest.length > 1) { const top = rest.reduce((a, b) => (b.z0 > a.z0 ? b : a)); if (top.z0 > 0.2) names[top.c] = "위에서 내려오기"; }
+    stats.forEach(s => { if (names[s.c] === null) names[s.c] = "앞에서 접근"; });
+  }
+  const cnt = {}; names.forEach(n => cnt[n] = (cnt[n] || 0) + 1);
+  const seen = {};
+  stats.slice().sort((a, b) => b.mem.length - a.mem.length).forEach(s => { const n = names[s.c]; if (cnt[n] > 1) { seen[n] = (seen[n] || 0) + 1; names[s.c] = n + " " + seen[n]; } });
+  return names;
+}
 function cluster(base) {
   const key = clusterKey(base); if (key === CL.key) return CL;
   const k = S.b.k, gOf = new Int16Array(NF).fill(-1);
   const grasp = [], nog = [];
   for (let j = 0; j < NF; j++) {
-    if (!base[FR.eid[j]]) continue;
+    if (FR.fam[j] !== AF || !base[FR.eid[j]]) continue;
     if (FR.mode[j] === 1) grasp.push(j); else if (E.grasp[FR.eid[j]] === 0) nog.push(j);
   }
   const groups = [];
   const use = Math.min(16, NAP), dim = use * 3;
   if (grasp.length >= k * 3) {
-    const X = new Float32Array(grasp.length * dim);
-    grasp.forEach((j, r) => { for (let p = 0; p < use; p++) for (let d = 0; d < 3; d++) X[r * dim + p * 3 + d] = appPt(j, NAP - use + p, d); });
-    const lab = kmeans(X, grasp.length, dim, k);
+    const feat = (j, out, r) => { for (let p = 0; p < use; p++) for (let d = 0; d < 3; d++) out[r * dim + p * 3 + d] = appPt(j, NAP - use + p, d); };
+    const MAXFIT = 2500;
+    let fitIdx = grasp;
+    if (grasp.length > MAXFIT) {                       // 큰 집합은 표본으로 중심을 구하고 전체를 가까운 중심에 배정
+      let s2 = 99; const r2 = () => { s2 = (s2 * 1103515245 + 12345) & 0x7fffffff; return s2 / 0x7fffffff; };
+      const idx = grasp.slice(); for (let i = idx.length - 1; i > 0; i--) { const t = Math.floor(r2() * (i + 1)); [idx[i], idx[t]] = [idx[t], idx[i]]; }
+      fitIdx = idx.slice(0, MAXFIT);
+    }
+    const X = new Float32Array(fitIdx.length * dim); fitIdx.forEach((j, r) => feat(j, X, r));
+    const km = kmeans(X, fitIdx.length, dim, k);
+    let lab = km.lab;
+    if (fitIdx !== grasp) {
+      lab = new Int16Array(grasp.length); const x = new Float32Array(dim);
+      grasp.forEach((j, r) => { feat(j, x, 0); let mn = Infinity, a = 0; for (let c = 0; c < k; c++) { let s = 0; for (let d = 0; d < dim; d++) { const t = x[d] - km.C[c * dim + d]; s += t * t; } if (s < mn) { mn = s; a = c; } } lab[r] = a; });
+    }
     const stats = [];
     for (let c = 0; c < k; c++) {
       const mem = grasp.filter((_, r) => lab[r] === c);
       stats.push({ c, mem, ang: median(mem.map(fAng)), z0: median(mem.map(j => appPt(j, 0, 2))) });
     }
-    const names = new Array(k).fill(null);
-    stats.forEach(s => { if (s.ang < 10) names[s.c] = "아래에서 올려 잡기"; });
-    const rest = stats.filter(s => names[s.c] === null);
-    if (rest.length > 1) { const top = rest.reduce((a, b) => (b.z0 > a.z0 ? b : a)); if (top.z0 > 0.2) names[top.c] = "위에서 내려오기"; }
-    stats.forEach(s => { if (names[s.c] === null) names[s.c] = "앞에서 접근"; });
-    const cnt = {}; names.forEach(n => cnt[n] = (cnt[n] || 0) + 1);
-    const seen = {};
-    stats.slice().sort((a, b) => b.mem.length - a.mem.length).forEach(s => { const n = names[s.c]; if (cnt[n] > 1) { seen[n] = (seen[n] || 0) + 1; names[s.c] = n + " " + seen[n]; } });
+    const names = nameClusters(stats, k);
     stats.sort((a, b) => ((names[a.c].startsWith("아래") ? 1 : 0) - (names[b.c].startsWith("아래") ? 1 : 0)) || (b.mem.length - a.mem.length));
-    stats.forEach(s => groups.push({ name: names[s.c], mem: s.mem, ang: s.ang, kind: "grasp" }));
+    stats.forEach(s => { if (s.mem.length) groups.push({ name: names[s.c], mem: s.mem, ang: s.ang, kind: "grasp" }); });
   } else if (grasp.length) {
     groups.push({ name: "잡은 시연", mem: grasp, ang: median(grasp.map(fAng)), kind: "grasp" });
   }
@@ -403,7 +878,7 @@ function cluster(base) {
   return CL;
 }
 function kmeans(X, n, dim, k) {
-  let best = null, bestI = Infinity; seed = 11;
+  let best = null, bestC = null, bestI = Infinity; seed = 11;
   const lab = new Int16Array(n), C = new Float32Array(k * dim), d2 = new Float64Array(n);
   for (let init = 0; init < 4; init++) {
     let first = Math.floor(rnd() * n); for (let d = 0; d < dim; d++) C[d] = X[first * dim + d];
@@ -422,15 +897,17 @@ function kmeans(X, n, dim, k) {
       for (let c = 0; c < k; c++) if (cnt[c]) for (let d = 0; d < dim; d++) C[c * dim + d] = sum[c * dim + d] / cnt[c];
       if (!changed && it > 0) break;
     }
-    if (inertia < bestI) { bestI = inertia; best = lab.slice(); }
+    if (inertia < bestI) { bestI = inertia; best = lab.slice(); bestC = C.slice(); }
   }
-  return best;
+  return { lab: best, C: bestC };
 }
-// 자동 필터: 점수가 나쁜 쪽부터 frac만큼 지움 (같은 값은 고정된 무작위 순서)
+// 자동 필터 미리보기: 점수가 나쁜 쪽부터 frac만큼 지움 (같은 값은 고정된 무작위 순서)
 const dropCache = new Map();
+function maskHash(m) { let h = 2166136261, c = 0; for (let i = 0; i < N; i++) if (m[i]) { h = Math.imul(h ^ i, 16777619); c++; } return h + "/" + c; }
 function dropFlags(mask, score, frac) {
-  const key = mask ? null : score + ":" + frac;
-  if (key && dropCache.has(key)) return dropCache.get(key);
+  const key = (mask ? maskHash(mask) : "all") + ":" + score + ":" + frac;
+  if (dropCache.has(key)) return dropCache.get(key);
+  if (dropCache.size > 40) dropCache.clear();
   const v = F[score], low = SCORES[score].lowBad, idx = [];
   for (let i = 0; i < N; i++) if ((!mask || mask[i]) && !Number.isNaN(v[i])) idx.push(i);
   idx.sort((a, b) => (low ? v[a] - v[b] : v[b] - v[a]) || (TIE[a] - TIE[b]));
@@ -445,13 +922,17 @@ function dropFlags(mask, score, frac) {
 function fillSelect(sel, items, value) { sel.innerHTML = ""; for (const [v, t] of items) { const o = document.createElement("option"); o.value = v; o.textContent = t; if (String(v) === String(value)) o.selected = true; sel.appendChild(o); } }
 function axisItems() { return Object.entries(AX).map(([k, a]) => [k, a.label]); }
 function thirdAxis() { return ["obj", "verb", "site"].find(k => k !== S.mx.row && k !== S.mx.col); }
+function setPreviewMode(m) { S.c.mode = m; }
 function initControls() {
   fillSelect($("mx-row"), axisItems(), S.mx.row); fillSelect($("mx-col"), axisItems(), S.mx.col);
   fillSelect($("mx-color"), Object.entries(COLORS).map(([k, c]) => [k, c.label]), S.mx.color);
   fillSelect($("c-score"), Object.entries(SCORES).map(([k, s]) => [k, s.label]), S.c.score);
   fillSelect($("c-group"), [["approach", "접근 방식"], ["site", "환경"], ["obj", "물체"], ["verb", "작업"], ["succ", "성공 여부"]], S.c.group);
   fillSelect($("a-sort"), Object.entries(SORTS).map(([k, s]) => [k, s.label]), S.a.sort);
-  fillSelect($("a-group"), [["none", "없음"], ["approach", "접근 방식"], ["stop", "정지 유형"], ["site", "환경"], ["drop", "자동 필터 결과"]], S.a.group);
+  fillSelect($("a-group"), [["none", "없음"], ["approach", "접근 방식"], ["stop", "정지 유형"], ["ws", "작업 위치 (특이 / 보통)"], ["site", "환경"], ["drop", "자동 필터 결과 (미리보기)"], ["applied", "필터 조합 결과 (지운 시연 포함)"]], S.a.group);
+  fillSelect($("a-fam"), [["auto", "자동"]].concat(FAMS.map((f, i) => [String(i), `${f.label} (${fmtN(f.n)})`])), S.a.fam);
+  fillSelect($("r-preset"), [["", "규칙 고르기…"]].concat(PRESETS.map(p => [p.key, p.label])), "");
+  fillSelect($("r-metric"), Object.entries(MET).map(([k, m]) => [k, m.label]), "dur");
   const onSel = (id, fn) => $(id).addEventListener("change", e => { fn(e.target.value); render(); });
   onSel("mx-row", v => { if (v === S.mx.col) S.mx.col = S.mx.row; S.mx.row = v; fillSelect($("mx-col"), axisItems(), S.mx.col); });
   onSel("mx-col", v => { if (v === S.mx.row) S.mx.row = S.mx.col; S.mx.col = v; fillSelect($("mx-row"), axisItems(), S.mx.row); });
@@ -459,52 +940,116 @@ function initControls() {
   onSel("mx-color", v => S.mx.color = v);
   onSel("mx-top", v => S.mx.top = +v);
   $("mx-noinstr").addEventListener("change", e => { S.mx.noinstr = e.target.checked; render(); });
-  onSel("c-score", v => S.c.score = v);
-  $("c-frac").addEventListener("input", e => { S.c.frac = +e.target.value / 100; $("c-frac-v").textContent = e.target.value + "%"; scheduleRender(); });
-  $("c-ids").addEventListener("toggle", () => { if ($("c-ids").open) scheduleRender(); });
-  onSel("c-scope", v => S.c.scope = v);
+  $("mx-view").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.disabled) return; S.mx.view = b.dataset.v; render(); });
+  $("c-mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.disabled) return; S.c.mode = b.dataset.v; render(); });
+  onSel("c-score", v => { S.c.score = v; setPreviewMode("rule"); });
+  $("c-frac").addEventListener("input", e => { S.c.frac = +e.target.value / 100; $("c-frac-v").textContent = e.target.value + "%"; setPreviewMode("rule"); scheduleRender(); });
+  onSel("c-scope", v => { S.c.scope = v; setPreviewMode("rule"); });
   onSel("c-group", v => S.c.group = v);
   onSel("a-sort", v => S.a.sort = v);
   $("a-dir").addEventListener("click", () => { S.a.desc = !S.a.desc; render(); });
   onSel("a-group", v => S.a.group = v);
   onSel("a-align", v => S.a.align = v);
   onSel("a-rows", v => S.a.rows = +v);
+  onSel("a-rowh", v => S.a.rowH = v);
+  onSel("a-fam", v => { S.a.fam = v; S.f.group = null; S.sel = -1; });
+  $("a-vid").addEventListener("change", e => { S.a.vid = e.target.checked; render(); });
   onSel("b-view", v => S.b.view = v);
+  onSel("b-frame", v => S.b.frame = v);
+  if (!FR.org) { $("b-frame").disabled = true; $("b-frame").title = "웹 데이터에 정렬 원점이 없어요 (make_web_data.py를 다시 실행)"; }
   onSel("b-k", v => { S.b.k = +v; S.f.group = null; });
   let qt = null;
   $("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { S.f.q = e.target.value; S.f.group = null; render(); }, 220); });
   $("succ-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.f.succ = b.dataset.v; S.f.group = null; render(); });
   $("demo-btn").addEventListener("click", () => { S.f.demo = !S.f.demo; if (S.f.demo) { S.f.verb = S.f.obj = S.f.site = null; S.f.succ = "all"; S.f.q = ""; $("q").value = ""; } S.f.group = null; render(); });
   $("reset-btn").addEventListener("click", () => { Object.assign(S.f, { verb: null, obj: null, site: null, succ: "all", q: "", demo: false, group: null }); $("q").value = ""; S.sel = -1; render(); });
-  $("c-copy").addEventListener("click", () => {
-    const ta = $("c-ids-text");
-    const done = () => { $("c-ids-note").textContent = "복사했어요."; };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, () => { ta.focus(); ta.select(); $("c-ids-note").textContent = "선택해 두었어요. Ctrl+C로 복사하세요."; });
-    else { ta.focus(); ta.select(); $("c-ids-note").textContent = "선택해 두었어요. Ctrl+C로 복사하세요."; }
+  $("fon-btn").addEventListener("click", () => { S.fon = !S.fon; render(); });
+  // 조건 조합 필터
+  $("r-add-preview").addEventListener("click", () => {
+    const base = currentMask();
+    const r = rankCut(S.c.score, S.c.frac, S.c.scope === "set" ? base : null);
+    if (!r) return;
+    r.desc = `${SCORES[S.c.score].short} ${SCORES[S.c.score].lowBad ? "하위" : "상위"} ${Math.round(S.c.frac * 100)}% · ${S.c.scope === "set" ? "추가할 때의 탐색 집합" : "전체 데이터"} 기준`;
+    addRule(r); S.fon = true; S.c.mode = "combo"; render();
   });
+  $("r-preset").addEventListener("change", e => {
+    const p = PRESETS.find(x => x.key === e.target.value); e.target.value = ""; if (!p) return;
+    for (const [r, desc] of p.make()) if (r) { r.desc = desc; addRule(r); }
+    S.fon = true; S.c.mode = "combo"; render();
+  });
+  const syncMetric = () => { const m = MET[$("r-metric").value]; $("r-op").value = m.def[0]; $("r-val").value = m.def[1]; $("r-val").step = m.step; $("r-unit").textContent = m.unit; };
+  $("r-metric").addEventListener("change", syncMetric); syncMetric();
+  $("r-add-custom").addEventListener("click", () => {
+    const k = $("r-metric").value, m = MET[k], raw = parseFloat($("r-val").value); if (!Number.isFinite(raw)) return;
+    addRule({ metric: k, op: $("r-op").value, value: raw / m.scale, desc: "직접 만든 규칙" }); S.fon = true; S.c.mode = "combo"; render();
+  });
+  $("r-clear").addEventListener("click", () => { S.rules = []; S.cam.on = false; S.excl.clear(); render(); });
+  $("r-to-matrix").addEventListener("click", () => { S.mx.view = "after"; render(); $("coverage").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  // 내보내기
+  $("x-fmt").addEventListener("change", () => renderExportText(true));
+  $("x-copy").addEventListener("click", () => {
+    renderExportText(true); const ta = $("x-text"), full = exportString();
+    const done = () => { $("x-note").textContent = "복사했어요."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(done, () => { ta.focus(); ta.select(); $("x-note").textContent = "선택해 두었어요. Ctrl+C로 복사하세요."; });
+    else { ta.focus(); ta.select(); $("x-note").textContent = "선택해 두었어요. Ctrl+C로 복사하세요."; }
+  });
+  $("x-save").addEventListener("click", () => {
+    const fmt = $("x-fmt").value, blob = new Blob([exportString()], { type: fmt === "json" ? "application/json" : "text/plain" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `droidscope_subset_${LAST.final.n}.${fmt === "json" ? "json" : fmt === "py" ? "py" : "txt"}`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    $("x-note").textContent = "파일로 저장했어요.";
+  });
+  initCameraControls();
+  cmpInit();
 }
 
 // ------------------------------------------------------------------ 탐색 집합 바
-function renderSetbar(mask, base) {
+function conditionParts() {
+  const f = S.f, p = [];
+  for (const k of ["verb", "obj", "site"]) if (f[k] !== null) p.push(AX[k].label.replace(/ \(.*\)/, "") + ": " + AX[k].names[f[k]]);
+  if (f.succ !== "all") p.push(f.succ === "ok" ? "성공만" : "실패만");
+  if (f.q) p.push("검색: " + f.q);
+  if (f.demo) p.push("발표 데모 집합 (서랍 열기)");
+  if (f.group !== null && CL.groups[f.group]) p.push("접근 방식: " + CL.groups[f.group].name);
+  return p;
+}
+function filterParts() {
+  const p = S.fon ? S.rules.map(r => ruleLabel(r)) : [];
+  if (S.fon && camOn()) p.push(camRuleLabel());
+  if (S.excl.size) p.push(`직접 제거 ${S.excl.size}개 (episode ${exclList(20)})`);
+  return p;
+}
+function camRuleLabel() { return `카메라 시점: 목표에서 ${Math.round(S.cam.dist * 100)} cm·${S.cam.ang}° 밖 지움 (${S.cam.which === "any" ? "외부 카메라 둘 중 하나" : S.cam.which + "번 카메라"} 기준)`; }
+function renderSetbar(mask, final) {
   for (const b of $("succ-seg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === S.f.succ));
   $("demo-btn").setAttribute("aria-pressed", String(S.f.demo));
   const chips = $("chips"); chips.innerHTML = "";
-  const add = (k, v, clear) => { const c = document.createElement("span"); c.className = "chip"; c.innerHTML = `<span class="k">${esc(k)}</span><span>${esc(trunc(v, 28))}</span>`; const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", k + " 필터 지우기"); b.textContent = "×"; b.addEventListener("click", () => { clear(); render(); }); c.appendChild(b); chips.appendChild(c); };
-  if (S.f.verb !== null) add("작업", AX.verb.names[S.f.verb], () => { S.f.verb = null; S.f.group = null; });
-  if (S.f.obj !== null) add("물체", AX.obj.names[S.f.obj], () => { S.f.obj = null; S.f.group = null; });
-  if (S.f.site !== null) add("환경", AX.site.names[S.f.site], () => { S.f.site = null; S.f.group = null; });
-  if (S.f.demo) add("집합", "발표 데모 (서랍 열기)", () => { S.f.demo = false; S.f.group = null; });
-  if (S.f.group !== null && CL.groups[S.f.group]) add("접근 방식", CL.groups[S.f.group].name, () => { S.f.group = null; });
-  if (!chips.children.length) { const c = document.createElement("span"); c.className = "chip empty"; c.textContent = "필터 없음 · 전체"; chips.appendChild(c); }
-  let n = 0, nf = 0; for (let i = 0; i < N; i++) if (mask[i]) { n++; if (frameOf[i] >= 0) nf++; }
-  $("set-count").innerHTML = `<b class="num">${fmtN(n)}</b>개 episode · 궤적 <span class="num">${fmtN(nf)}</span>개`;
-  return n;
+  const add = (box, k, v, clear, cls) => { const c = document.createElement("span"); c.className = "chip" + (cls ? " " + cls : ""); c.innerHTML = `<span class="k">${esc(k)}</span><span>${esc(trunc(v, 30))}</span>`; c.title = v; const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", k + " 지우기"); b.textContent = "×"; b.addEventListener("click", () => { clear(); render(); }); c.appendChild(b); box.appendChild(c); };
+  if (S.f.verb !== null) add(chips, "작업", AX.verb.names[S.f.verb], () => { S.f.verb = null; S.f.group = null; });
+  if (S.f.obj !== null) add(chips, "물체", AX.obj.names[S.f.obj], () => { S.f.obj = null; S.f.group = null; });
+  if (S.f.site !== null) add(chips, "환경", AX.site.names[S.f.site], () => { S.f.site = null; S.f.group = null; });
+  if (S.f.demo) add(chips, "집합", "발표 데모 (서랍 열기)", () => { S.f.demo = false; S.f.group = null; });
+  if (S.f.group !== null && CL.groups[S.f.group]) add(chips, "접근 방식", CL.groups[S.f.group].name, () => { S.f.group = null; });
+  if (!chips.children.length) { const c = document.createElement("span"); c.className = "chip empty"; c.textContent = "조건 없음 · 전체"; chips.appendChild(c); }
+  const fc = $("fchips"); fc.innerHTML = "";
+  const off = !S.fon ? "flt off" : "flt";
+  S.rules.forEach(r => add(fc, "필터", ruleLabel(r), () => { S.rules = S.rules.filter(x => x !== r); }, off));
+  if (CAM && S.cam.on && S.cam.target) add(fc, "필터", `시점 ${Math.round(S.cam.dist * 100)} cm·${S.cam.ang}°`, () => { S.cam.on = false; }, off);
+  if (S.excl.size) add(fc, "제거", `직접 제거 ${S.excl.size}개`, () => { S.excl.clear(); }, "flt");
+  const nRules = S.rules.length + (CAM && S.cam.on && S.cam.target ? 1 : 0);
+  $("fon-btn").hidden = nRules === 0; $("fon-btn").setAttribute("aria-pressed", String(S.fon)); $("fon-btn").textContent = S.fon ? "필터 켜짐" : "필터 꺼짐";
+  let nf = 0; for (let j = 0; j < NF; j++) if (FR.fam[j] === AF && final.m[FR.eid[j]]) nf++;
+  $("set-count").innerHTML = filtersActive()
+    ? `<b class="num">${fmtN(mask.n)}</b>개 → 필터 후 <b class="num after">${fmtN(final.n)}</b>개 남음 · 궤적(${esc(famLabel(AF))}) <span class="num">${fmtN(nf)}</span>개`
+    : `<b class="num">${fmtN(mask.n)}</b>개 episode · 궤적(${esc(famLabel(AF))}) <span class="num">${fmtN(nf)}</span>개`;
 }
 
-// ------------------------------------------------------------------ 1. 커버리지 행렬
+// ------------------------------------------------------------------ STEP 1. 커버리지 행렬
 function renderMatrix() {
   const R = AX[S.mx.row], C = AX[S.mx.col], third = thirdAxis(), T = AX[third];
   $("mx-third-label").textContent = T.label;
+  const act = filtersActive(), keep = keepMasks().all, after = act && S.mx.view === "after";
+  for (const b of $("mx-view").querySelectorAll("button")) { b.disabled = !act; b.setAttribute("aria-pressed", String(act ? b.dataset.v === S.mx.view : b.dataset.v === "before")); }
   // 세 번째 축 선택지: 현재 다른 필터에서 많은 순
   const m = baseMask(new Set([S.mx.row, S.mx.col]));
   const tCount = new Float64Array(T.names.length);
@@ -524,33 +1069,39 @@ function renderMatrix() {
   const rIdx = new Int16Array(R.names.length).fill(-1), cIdx = new Int16Array(C.names.length).fill(-1);
   rp.codes.forEach((c, i) => rIdx[c] = i); cp.codes.forEach((c, i) => cIdx[c] = i);
   const nr = rp.codes.length + (rp.other ? 1 : 0), nc = cp.codes.length + (cp.other ? 1 : 0);
-  const cnt = new Float64Array(nr * nc), aux = new Float64Array(nr * nc), auxN = new Float64Array(nr * nc), vals = S.mx.color in COLORS && COLORS[S.mx.color].kind === "median" ? Array.from({ length: nr * nc }, () => []) : null;
+  const cnt0 = new Float64Array(nr * nc), cnt1 = new Float64Array(nr * nc), aux = new Float64Array(nr * nc), auxN = new Float64Array(nr * nc);
   const col = COLORS[S.mx.color];
+  const vals = col.kind === "median" ? Array.from({ length: nr * nc }, () => []) : null;
   const drop = S.mx.color === "drop" ? dropFlags(null, S.c.score, S.c.frac).drop : null;
-  const rT = new Float64Array(nr), cT = new Float64Array(nc);
+  const rT0 = new Float64Array(nr), cT0 = new Float64Array(nc), rT1 = new Float64Array(nr), cT1 = new Float64Array(nc);
   for (let i = 0; i < N; i++) {
     if (!m[i]) continue;
     const rc = R.codes[i], cc = C.codes[i]; if (!okR(rc) || !okC(cc)) continue;
     const ri = rIdx[rc] >= 0 ? rIdx[rc] : (rp.other ? nr - 1 : -1), ci = cIdx[cc] >= 0 ? cIdx[cc] : (cp.other ? nc - 1 : -1);
     if (ri < 0 || ci < 0) continue;
-    const k = ri * nc + ci; cnt[k]++; rT[ri]++; cT[ci]++;
+    const k = ri * nc + ci, kept = keep[i] === 1;
+    cnt0[k]++; rT0[ri]++; cT0[ci]++;
+    if (kept) { cnt1[k]++; rT1[ri]++; cT1[ci]++; }
+    if (S.mx.color === "keep") { auxN[k]++; aux[k] += kept ? 1 : 0; continue; }
+    if (after && !kept) continue;                       // 필터 후 보기: 남은 시연으로 색 계산
     if (col.kind === "rate") {
       if (S.mx.color === "succ") { if (E.succ[i] < 2) { auxN[k]++; aux[k] += E.succ[i]; } }
       else if (S.mx.color === "nograsp") { auxN[k]++; aux[k] += E.grasp[i] === 0 ? 1 : 0; }
       else if (S.mx.color === "drop") { if (!Number.isNaN(F[S.c.score][i])) { auxN[k]++; aux[k] += drop[i]; } }
     } else if (vals) vals[k].push(F[col.src][i]);
   }
+  const cnt = after ? cnt1 : cnt0, rT = after ? rT1 : rT0, cT = after ? cT1 : cT0;
   const cellVal = new Float64Array(nr * nc).fill(NaN);
   for (let k = 0; k < nr * nc; k++) {
     if (col.kind === "count") cellVal[k] = cnt[k];
     else if (col.kind === "rate") cellVal[k] = auxN[k] >= 5 ? aux[k] / auxN[k] : NaN;
     else if (vals) cellVal[k] = vals[k].length >= 5 ? median(vals[k]) : NaN;
   }
-  // 색 척도
-  const finite = [...cellVal].filter(v => Number.isFinite(v) && (col.kind !== "count" || v > 0));
-  let lo = finite.length ? Math.min(...finite) : 0, hi = finite.length ? Math.max(...finite) : 1;
-  if (col.kind === "rate") { lo = Math.min(lo, 0); hi = Math.max(hi, lo + 1e-6); }
+  // 색 척도 (필터 후 보기에서도 시연 수는 필터 전 최댓값 기준이라 줄어든 만큼 옅어짐)
   const isCount = col.kind === "count";
+  const finite = [...(isCount ? cnt0 : cellVal)].filter(v => Number.isFinite(v) && (!isCount || v > 0));
+  let lo = finite.length ? Math.min(...finite) : 0, hi = finite.length ? Math.max(...finite) : 1;
+  if (col.kind === "rate") { lo = Math.min(lo, 0); hi = Math.max(hi, S.mx.color === "keep" ? 1 : lo + 1e-6); }
   const lo0 = css(isCount ? "--heat-lo" : "--warn-lo"), hi0 = css(isCount ? "--heat-hi" : "--warn-hi");
   const tOf = v => { if (isCount) return Math.log(v) / Math.log(Math.max(hi, 2)); let t = (v - lo) / ((hi - lo) || 1); return col.bad === "low" ? 1 - t : t; };
   const colorOf = v => mix(lo0, hi0, Math.max(0, Math.min(1, tOf(v))));
@@ -558,15 +1109,17 @@ function renderMatrix() {
   // 범례
   const lg = $("mx-legend"); lg.innerHTML = "";
   const lgL = isCount ? "1" : col.fmt(col.bad === "low" ? hi : lo), lgH = isCount ? fmtN(hi) : col.fmt(col.bad === "low" ? lo : hi);
-  lg.insertAdjacentHTML("beforeend", `<span>${esc(col.label)}: <span class="num">${esc(lgL)}</span><span class="ramp" style="background:linear-gradient(90deg, ${lo0}, ${hi0})"></span><span class="num">${esc(lgH)}</span>${isCount ? " (log)" : " · 진할수록 주의"}</span>`);
+  lg.insertAdjacentHTML("beforeend", `<span>${esc(col.label)}${after && S.mx.color !== "keep" ? " (필터 후)" : ""}: <span class="num">${esc(lgL)}</span><span class="ramp" style="background:linear-gradient(90deg, ${lo0}, ${hi0})"></span><span class="num">${esc(lgH)}</span>${isCount ? " (log)" : " · 진할수록 주의"}</span>`);
   lg.insertAdjacentHTML("beforeend", `<span><span class="sw dash"></span>시연 0개 (빈 조합)</span>`);
+  if (act) lg.insertAdjacentHTML("beforeend", `<span><span class="sw lost"></span>필터로 모두 사라진 조합</span>`);
   if (!isCount) lg.insertAdjacentHTML("beforeend", `<span><span class="sw" style="background:repeating-linear-gradient(45deg, var(--line) 0 2px, transparent 2px 5px)"></span>시연 5개 미만</span>`);
+  if (act) lg.insertAdjacentHTML("beforeend", `<span><span class="sw" style="background:var(--line-2)"></span><span class="sw" style="background:var(--ink-3);margin-left:-3px"></span>행·열 합계: 필터 전 / 후</span>`);
 
   // 그리기
   const box = $("mx-box"); box.innerHTML = "";
   const rowName = i => i < rp.codes.length ? R.names[rp.codes[i]] : R.other, colName = i => i < cp.codes.length ? C.names[cp.codes[i]] : C.other;
   const W = Math.max(box.clientWidth, 320);
-  const left = Math.min(190, Math.max(96, 7.2 * Math.max(...Array.from({ length: nr }, (_, i) => trunc(rowName(i), 26).length)))), right = 78, topH = 34;
+  const left = Math.min(190, Math.max(96, 7.2 * Math.max(...Array.from({ length: nr }, (_, i) => trunc(rowName(i), 26).length)))), right = 92, topH = 34;
   const labH = Math.min(120, 12 + 6.2 * Math.max(...Array.from({ length: nc }, (_, i) => trunc(colName(i), 22).length)));
   const cw = Math.max(20, Math.min(46, (W - left - right) / nc)), ch = 22;
   const gw = cw * nc, gh = ch * nr, svgW = left + gw + right, svgH = topH + gh + labH;
@@ -575,13 +1128,14 @@ function renderMatrix() {
   const pat = el("pattern", { id: "hatch", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
   el("rect", { width: 5, height: 5, fill: css("--panel") }, pat); el("line", { x1: 0, y1: 0, x2: 0, y2: 5, stroke: css("--line-2"), "stroke-width": 1.4 }, pat);
   const g = el("g", { transform: `translate(${left},${topH})` }, svg);
-  // 열 합계 막대
-  const cmax = Math.max(...cT, 1);
+  // 열 합계 막대 (필터가 있으면 전/후 겹쳐 그림)
+  const cmax = Math.max(...cT0, 1);
   for (let ci = 0; ci < nc; ci++) {
-    const h = (cT[ci] / cmax) * (topH - 8);
-    el("rect", { x: ci * cw + 3, y: -h - 3, width: Math.max(cw - 6, 2), height: h, fill: css("--line-2"), rx: 1 }, g);
+    const h0 = (cT0[ci] / cmax) * (topH - 8), h1 = (cT1[ci] / cmax) * (topH - 8);
+    el("rect", { x: ci * cw + 3, y: -h0 - 3, width: Math.max(cw - 6, 2), height: h0, fill: css("--line-2"), rx: 1 }, g);
+    if (act) el("rect", { x: ci * cw + 3, y: -h1 - 3, width: Math.max(cw - 6, 2), height: h1, fill: css("--ink-3"), rx: 1 }, g);
   }
-  const rmax = Math.max(...rT, 1);
+  const rmax = Math.max(...rT0, 1);
   const selR = S.f[S.mx.row], selC = S.f[S.mx.col];
   for (let ri = 0; ri < nr; ri++) {
     const rc = ri < rp.codes.length ? rp.codes[ri] : null;
@@ -590,31 +1144,39 @@ function renderMatrix() {
     const t = el("text", { x: -8, y: ri * ch + ch / 2 + 4, "text-anchor": "end", "font-size": 12, class: rc !== null ? "rowlab" : "", "font-weight": isSelR ? 600 : 400 }, g, trunc(rowName(ri), 26));
     if (isSelR) t.style.fill = css("--ink");
     if (rc !== null) t.addEventListener("click", () => { S.f[S.mx.row] = isSelR ? null : rc; S.f.group = null; render(); });
-    const w = (rT[ri] / rmax) * (right - 30);
-    el("rect", { x: gw + 6, y: ri * ch + 5, width: w, height: ch - 10, fill: css("--line-2"), rx: 1 }, g);
-    el("text", { x: gw + 10 + w, y: ri * ch + ch / 2 + 4, "font-size": 10.5, class: "mono" }, g, rT[ri] >= 1000 ? (rT[ri] / 1000).toFixed(rT[ri] >= 10000 ? 0 : 1) + "k" : String(rT[ri]));
+    const w0 = (rT0[ri] / rmax) * (right - 44), w1 = (rT1[ri] / rmax) * (right - 44);
+    el("rect", { x: gw + 6, y: ri * ch + 5, width: w0, height: ch - 10, fill: css("--line-2"), rx: 1 }, g);
+    if (act) el("rect", { x: gw + 6, y: ri * ch + 5, width: w1, height: ch - 10, fill: css("--ink-3"), rx: 1 }, g);
+    const lab = after ? rT1[ri] : rT0[ri];
+    el("text", { x: gw + 10 + w0, y: ri * ch + ch / 2 + 4, "font-size": 10.5, class: "mono" }, g, lab >= 1000 ? (lab / 1000).toFixed(lab >= 10000 ? 0 : 1) + "k" : String(lab));
   }
   for (let ci = 0; ci < nc; ci++) { const cc = ci < cp.codes.length ? cp.codes[ci] : null; if (cc !== null && cc === selC) el("rect", { x: ci * cw, y: -topH, width: cw, height: topH + gh + labH, fill: css("--accent-soft"), "pointer-events": "none" }, g); }
   const exCache = new Map();
+  let lost = 0, lostList = [];
   for (let ri = 0; ri < nr; ri++) for (let ci = 0; ci < nc; ci++) {
-    const k = ri * nc + ci, v = cellVal[k], n = cnt[k];
+    const k = ri * nc + ci, v = cellVal[k], n = cnt[k], n0 = cnt0[k], n1 = cnt1[k];
     const x = ci * cw, y = ri * ch;
+    const isLost = act && n0 > 0 && n1 === 0;
     let r;
-    if (n === 0) r = el("rect", { x: x + 2, y: y + 2, width: cw - 4, height: ch - 4, fill: "none", stroke: css("--line-2"), "stroke-dasharray": "3 2", rx: 2 }, g);
+    if (isLost && after) { r = el("rect", { x: x + 2, y: y + 2, width: cw - 4, height: ch - 4, fill: css("--attn-soft"), stroke: css("--attn"), "stroke-width": 1.4, "stroke-dasharray": "3 2", rx: 2, class: "cell" }, g); }
+    else if (n === 0 && !(S.mx.color === "keep" && n0 > 0)) r = el("rect", { x: x + 2, y: y + 2, width: cw - 4, height: ch - 4, fill: "none", stroke: css("--line-2"), "stroke-dasharray": "3 2", rx: 2 }, g);
     else if (!Number.isFinite(v)) r = el("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: "url(#hatch)", rx: 2, class: "cell" }, g);
     else r = el("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: colorOf(v), rx: 2, class: "cell" }, g);
+    if (isLost) { lost++; lostList.push([n0, rowName(ri), colName(ci)]); if (!after) el("rect", { x: x + 1.5, y: y + 1.5, width: cw - 3, height: ch - 3, fill: "none", stroke: css("--attn"), "stroke-width": 1.4, "stroke-dasharray": "3 2", rx: 2, "pointer-events": "none" }, g); }
     const rc = ri < rp.codes.length ? rp.codes[ri] : null, cc = ci < cp.codes.length ? cp.codes[ci] : null;
     r.addEventListener("mousemove", ev => {
-      let html = `<div class="t">${esc(rowName(ri))} × ${esc(colName(ci))}</div>` + row("시연 수", fmtN(n));
-      if (!isCount) html += row(col.label, Number.isFinite(v) ? col.fmt(v) : (n ? "표본 5개 미만" : "-"));
+      let html = `<div class="t">${esc(rowName(ri))} × ${esc(colName(ci))}</div>`;
+      html += act ? row("시연 수 (필터 전 → 후)", `${fmtN(n0)} → ${fmtN(n1)}`) + (n0 ? row("남는 비율", (100 * n1 / n0).toFixed(0) + "%") : "") : row("시연 수", fmtN(n0));
+      if (!isCount && S.mx.color !== "keep") html += row(col.label, Number.isFinite(v) ? col.fmt(v) : (n ? "표본 5개 미만" : "-"));
       if (S.mx.col === "verb" && cc !== null && VERB_KO[C.names[cc]]) html += `<div class="ex">${esc(C.names[cc])} = ${esc(VERB_KO[C.names[cc]])}</div>`;
       if (S.mx.row === "verb" && rc !== null && VERB_KO[R.names[rc]]) html += `<div class="ex">${esc(R.names[rc])} = ${esc(VERB_KO[R.names[rc]])}</div>`;
-      if (n > 0 && rc !== null && cc !== null) { const ek = rc + ":" + cc; if (!exCache.has(ek)) exCache.set(ek, examples(m, R.codes, rc, C.codes, cc)); html += `<div class="ex">${exCache.get(ek).map(s => "· " + esc(trunc(s, 60))).join("<br>")}</div>`; }
-      html += n > 0 && rc !== null && cc !== null ? `<div class="ex">눌러서 탐색 집합으로</div>` : "";
+      if (n0 > 0 && rc !== null && cc !== null) { const ek = rc + ":" + cc; if (!exCache.has(ek)) exCache.set(ek, examples(m, R.codes, rc, C.codes, cc)); html += `<div class="ex">${exCache.get(ek).map(s => "· " + esc(trunc(s, 60))).join("<br>")}</div>`; }
+      if (isLost) html += `<div class="ex" style="color:var(--attn)">필터를 적용하면 이 조합이 통째로 사라져요.</div>`;
+      html += n0 > 0 && rc !== null && cc !== null ? `<div class="ex">눌러서 탐색 집합으로</div>` : "";
       showTip(html, ev.clientX, ev.clientY);
     });
     r.addEventListener("mouseleave", hideTip);
-    if (n > 0 && rc !== null && cc !== null) r.addEventListener("click", () => {
+    if (n0 > 0 && rc !== null && cc !== null) r.addEventListener("click", () => {
       const same = S.f[S.mx.row] === rc && S.f[S.mx.col] === cc;
       S.f[S.mx.row] = same ? null : rc; S.f[S.mx.col] = same ? null : cc; S.f.group = null; hideTip(); render();
     });
@@ -626,8 +1188,11 @@ function renderMatrix() {
     if (isSel) t.style.fill = css("--ink");
     if (cc !== null) t.addEventListener("click", () => { S.f[S.mx.col] = isSel ? null : cc; S.f.group = null; render(); });
   }
-  let empty = 0, total = 0; for (let k = 0; k < nr * nc; k++) { total++; if (!cnt[k]) empty++; }
-  $("mx-note").textContent = `표시한 ${fmtN(total)}칸 중 ${fmtN(empty)}칸이 비어 있어요. 동사·물체는 지시문에서 규칙으로 뽑았고(첫 동사와 그 뒤 명사구의 마지막 명사), 지시문이 없는 시연이 전체의 ${(100 * countSpecial().n / N).toFixed(0)}%이고 그중 ${(100 * countSpecial().fail / Math.max(countSpecial().n, 1)).toFixed(0)}%가 실패 시연이라, 실패 시연은 이 행렬에서 거의 빠져요. 막대는 각 행·열의 시연 수예요.`;
+  let empty = 0, total = 0, tot0 = 0, tot1 = 0; for (let k = 0; k < nr * nc; k++) { total++; if (!cnt0[k]) empty++; tot0 += cnt0[k]; tot1 += cnt1[k]; }
+  lostList.sort((a, b) => b[0] - a[0]);
+  const lostTxt = act ? ` 필터를 적용하면 표시한 시연 ${fmtN(tot0)}개 중 ${fmtN(tot1)}개(${tot0 ? (100 * tot1 / tot0).toFixed(0) : 0}%)가 남고, ${fmtN(lost)}칸이 통째로 사라져요${lost ? ` (예: ${lostList.slice(0, 3).map(l => `${l[1]} × ${l[2]} ${l[0]}개`).join(", ")})` : ""}.` : "";
+  $("mx-note").innerHTML = esc(`표시한 ${fmtN(total)}칸 중 ${fmtN(empty)}칸이 비어 있어요.${lostTxt} 동사·물체는 지시문에서 규칙으로 뽑았고(첫 동사와 그 뒤 명사구의 마지막 명사), 지시문이 없는 시연이 전체의 ${(100 * countSpecial().n / N).toFixed(0)}%이고 그중 ${(100 * countSpecial().fail / Math.max(countSpecial().n, 1)).toFixed(0)}%가 실패 시연이라, 실패 시연은 이 행렬에서 거의 빠져요. 막대는 각 행·열의 시연 수예요.`);
+  LAST.lost = { n: lost, list: lostList };
 }
 let _spc = null; function countSpecial() { if (_spc === null) { _spc = { n: 0, fail: 0 }; for (let i = 0; i < N; i++) if (E.verb[i] === 0) { _spc.n++; if (E.succ[i] === 0) _spc.fail++; } } return _spc; }
 function examples(m, rc, rv, cc, cv) {
@@ -636,26 +1201,32 @@ function examples(m, rc, rv, cc, cv) {
   return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => D.instr[k]);
 }
 
-// ------------------------------------------------------------------ 2. 자동 필터 영향
+// ------------------------------------------------------------------ STEP 2. 자동 필터 영향 + 조건 조합 필터
 function groupOf(kind, i) {
-  if (kind === "approach") { const j = frameOf[i]; if (j < 0 || CL.gOf[j] < 0) return j < 0 ? "궤적 없음 (서랍 외)" : "정렬 안 됨"; return CL.groups[CL.gOf[j]].name; }
+  if (kind === "approach") { const j = frameOf[i]; if (j < 0 || CL.gOf[j] < 0) return j < 0 ? `궤적 없음 (${famLabel(AF)} 외)` : "정렬 안 됨"; return CL.groups[CL.gOf[j]].name; }
   if (kind === "site") return AX.site.names[E.site[i]];
   if (kind === "obj") return AX.obj.names[E.obj[i]];
   if (kind === "verb") return AX.verb.names[E.verb[i]];
   if (kind === "succ") return E.succ[i] === 1 ? "성공" : E.succ[i] === 0 ? "실패" : "미상";
   return "";
 }
-function renderImpact(mask, nSet) {
+function renderImpact(mask) {
+  const act = filtersActive();
+  if (!act && S.c.mode === "combo") S.c.mode = "rule";
+  const combo = S.c.mode === "combo";
+  for (const b of $("c-mode").querySelectorAll("button")) { b.disabled = b.dataset.v === "combo" && !act; b.setAttribute("aria-pressed", String(b.dataset.v === S.c.mode)); }
   const sc = SCORES[S.c.score], v = F[S.c.score];
-  const res = dropFlags(S.c.scope === "set" ? mask : null, S.c.score, S.c.frac);
+  const res = dropFlags(S.c.scope === "set" ? mask.m : null, S.c.score, S.c.frac);
+  const keep = keepMasks().all;
+  const isDrop = combo ? (i => !keep[i]) : (i => res.drop[i] === 1);
   let nScored = 0, nDrop = 0;
   const groups = new Map();
   for (let i = 0; i < N; i++) {
-    if (!mask[i] || Number.isNaN(v[i])) continue;
-    nScored++; if (res.drop[i]) nDrop++;
+    if (!mask.m[i] || (!combo && Number.isNaN(v[i]))) continue;
+    nScored++; const dr = isDrop(i); if (dr) nDrop++;
     const gname = groupOf(S.c.group, i);
     let g = groups.get(gname); if (!g) { g = { n: 0, kept: 0 }; groups.set(gname, g); }
-    g.n++; if (!res.drop[i]) g.kept++;
+    g.n++; if (!dr) g.kept++;
   }
   const overall = nScored ? 100 * (nScored - nDrop) / nScored : NaN;
   let list = [...groups.entries()].map(([name, g]) => ({ name, ...g, pct: 100 * g.kept / g.n }));
@@ -665,22 +1236,25 @@ function renderImpact(mask, nSet) {
   if (rest.length) { const n = rest.reduce((s, g) => s + g.n, 0), kept = rest.reduce((s, g) => s + g.kept, 0); big.push({ name: `그 밖의 그룹 ${rest.length}개`, n, kept, pct: 100 * kept / n, other: true }); }
   if (S.c.group === "approach") big.sort((a, b) => (a.name.startsWith("궤적 없음") ? 1 : 0) - (b.name.startsWith("궤적 없음") ? 1 : 0));
   const lowList = big.filter(g => !g.other && g.pct <= overall - 10 && !g.name.startsWith("궤적 없음"));
+  const what = combo ? `적용한 필터 ${(S.fon ? S.rules.length + (camOn() ? 1 : 0) : 0) + (S.excl.size ? 1 : 0)}개로` : `${sc.short} ${sc.lowBad ? "하위" : "상위"} ${Math.round(S.c.frac * 100)}%를 지우면`;
   $("c-summary").innerHTML = nScored
-    ? `이 집합 <span class="num">${fmtN(nScored)}</span>개 중 <span class="num">${fmtN(nDrop)}</span>개를 지우면 <span class="num">${overall.toFixed(0)}%</span>가 남아요.` +
+    ? `이 집합 <span class="num">${fmtN(nScored)}</span>개 중 ${esc(what)} <span class="num">${fmtN(nDrop)}</span>개가 지워지고 <span class="num">${overall.toFixed(0)}%</span>가 남아요.` +
       (lowList.length ? ` 평균보다 10%p 이상 더 지워지는 그룹: ${lowList.map(g => `<span class="hl">${esc(g.name)} ${(100 - g.pct).toFixed(0)}% 삭제</span>`).join(", ")}.` : " 평균보다 10%p 이상 더 지워지는 그룹은 없어요.") +
-      (S.c.scope === "all" ? " (순위는 전체 데이터 기준)" : "")
+      (!combo && S.c.scope === "all" ? " (순위는 전체 데이터 기준)" : "")
     : "이 집합에는 점수가 있는 시연이 없어요.";
+  $("c-bars-title").textContent = combo ? "그룹별 남는 비율 · 적용한 필터 조합" : "그룹별 남는 비율 · 미리보기 규칙";
   // 히스토그램
   const hb = $("c-hist"); hb.innerHTML = "";
-  const xs = []; for (let i = 0; i < N; i++) if (mask[i] && !Number.isNaN(v[i])) xs.push(v[i]);
-  $("c-hist-title").textContent = `점수 분포 · ${sc.short}`;
+  const xs = []; for (let i = 0; i < N; i++) if (mask.m[i] && !Number.isNaN(v[i])) xs.push(v[i]);
+  $("c-hist-title").textContent = `점수 분포 · ${sc.short}${combo ? " (검은 부분 = 필터 조합으로 지워지는 시연)" : ""}`;
   if (xs.length) {
     xs.sort((a, b) => a - b);
     let d0 = 0, d1 = S.c.score === "eff" ? 1 : S.c.score === "idle" ? Math.max(0.3, quantile(xs, 0.99)) : quantile(xs, 0.99);
     if (!(d1 > d0)) d1 = d0 + 1;
     const W = Math.max(hb.clientWidth, 280), H = 210, ml = 40, mr = 10, mt = 10, mb = 34, nb = 40;
     const kept = new Float64Array(nb), dropped = new Float64Array(nb);
-    for (let i = 0; i < N; i++) { if (!mask[i] || Number.isNaN(v[i])) continue; let b = Math.floor((v[i] - d0) / (d1 - d0) * nb); b = Math.max(0, Math.min(nb - 1, b)); (res.drop[i] ? dropped : kept)[b]++; }
+    let nd2 = 0;
+    for (let i = 0; i < N; i++) { if (!mask.m[i] || Number.isNaN(v[i])) continue; let b = Math.floor((v[i] - d0) / (d1 - d0) * nb); b = Math.max(0, Math.min(nb - 1, b)); const dr = isDrop(i); if (dr) nd2++; (dr ? dropped : kept)[b]++; }
     const ymax = Math.max(...kept.map((k, b) => k + dropped[b]), 1);
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${sc.short} 분포와 삭제 기준` }, hb);
     const x = t => ml + (t - d0) / (d1 - d0) * (W - ml - mr), y = c => mt + (1 - c / ymax) * (H - mt - mb), bw = (W - ml - mr) / nb;
@@ -692,10 +1266,14 @@ function renderImpact(mask, nSet) {
     }
     for (const t of niceTicks(d0, d1, 5)) el("text", { x: x(t), y: H - mb + 16, "text-anchor": "middle", "font-size": 10.5, class: "mono" }, svg, S.c.score === "idle" ? (t * 100).toFixed(0) + "%" : String(t));
     el("text", { x: (ml + W - mr) / 2, y: H - 4, "text-anchor": "middle", "font-size": 11 }, svg, sc.short + (sc.unit ? ` (${sc.unit})` : ""));
-    if (Number.isFinite(res.cut) && res.cut >= d0 && res.cut <= d1) {
+    if (!combo && Number.isFinite(res.cut) && res.cut >= d0 && res.cut <= d1) {
       el("line", { x1: x(res.cut), x2: x(res.cut), y1: mt, y2: y(0), stroke: css("--ink"), "stroke-dasharray": "4 3", "stroke-width": 1.2 }, svg);
-      const lab = `${fmtN(nDrop)}개 삭제`, right = sc.lowBad;
+      const lab = `${fmtN(nd2)}개 삭제`, right = sc.lowBad;
       el("text", { x: x(res.cut) + (right ? -6 : 6), y: mt + 12, "text-anchor": right ? "end" : "start", "font-size": 11.5 }, svg, lab).style.fill = css("--ink");
+    }
+    if (combo) for (const r of S.rules) if (r.metric === S.c.score && r.value >= d0 && r.value <= d1) {
+      el("line", { x1: x(r.value), x2: x(r.value), y1: mt, y2: y(0), stroke: css("--attn"), "stroke-dasharray": "4 3", "stroke-width": 1.4 }, svg);
+      el("text", { x: x(r.value) + 4, y: mt + 12, "font-size": 11 }, svg, "필터 기준").style.fill = css("--attn");
     }
   } else hb.innerHTML = `<div class="empty-state">점수가 있는 시연이 없어요.</div>`;
   // 그룹 막대
@@ -711,80 +1289,297 @@ function renderImpact(mask, nSet) {
       el("text", { x: ml - 8, y: y0 + rowH / 2 + 4, "text-anchor": "end", "font-size": 12 }, svg, trunc(g.name, 24)).style.fill = css(g.other ? "--ink-3" : "--ink");
       const rect = el("rect", { x: ml, y: y0 + 4, width: Math.max(x(g.pct) - ml, 1), height: rowH - 8, fill: low ? css("--attn") : css("--line-2"), rx: 2 }, svg);
       el("text", { x: x(g.pct) + 6, y: y0 + rowH / 2 + 4, "font-size": 11, class: "mono" }, svg, `${g.pct.toFixed(0)}% (${fmtN(g.kept)}/${fmtN(g.n)})`);
-      rect.addEventListener("mousemove", ev => showTip(`<div class="t">${esc(g.name)}</div>` + row("시연 수", fmtN(g.n)) + row("남음", `${fmtN(g.kept)} (${g.pct.toFixed(1)}%)`) + row("지워짐", `${fmtN(g.n - g.kept)} (${(100 - g.pct).toFixed(1)}%)`), ev.clientX, ev.clientY));
-      rect.addEventListener("mouseleave", hideTip);
+      const hit = el("rect", { x: 0, y: y0, width: W, height: rowH, fill: "transparent" }, svg);
+      hit.addEventListener("mousemove", ev => showTip(`<div class="t">${esc(g.name)}</div>` + row("시연 수", fmtN(g.n)) + row("남음", `${fmtN(g.kept)} (${g.pct.toFixed(1)}%)`) + row("지워짐", `${fmtN(g.n - g.kept)} (${(100 - g.pct).toFixed(1)}%)`), ev.clientX, ev.clientY));
+      hit.addEventListener("mouseleave", hideTip);
     });
     if (Number.isFinite(overall)) { el("line", { x1: x(overall), x2: x(overall), y1: mt - 8, y2: H - 22, stroke: css("--ink"), "stroke-dasharray": "4 3", "stroke-width": 1.2 }, svg); el("text", { x: x(overall), y: mt - 10, "text-anchor": "middle", "font-size": 11 }, svg, `평균 ${overall.toFixed(0)}%`).style.fill = css("--ink"); }
   } else bb.innerHTML = `<div class="empty-state">보여 줄 그룹이 없어요.</div>`;
-  // Subset 바구니
-  if ($("c-ids").open) {
-    const keep = []; for (let i = 0; i < N; i++) if (mask[i] && !res.drop[i]) keep.push(i);
-    const cap = 20000;
-    $("c-ids-text").value = keep.slice(0, cap).join(", ");
-    $("c-ids-note").textContent = keep.length > cap ? `남길 시연 ${fmtN(keep.length)}개 중 앞 ${fmtN(cap)}개만 보여요.` : `남길 시연 ${fmtN(keep.length)}개 (점수가 없는 시연 포함).`;
-  }
+  renderRecipe(mask);
   return res;
 }
+function renderRecipe(mask) {
+  const box = $("r-list"); box.innerHTML = "";
+  const keep = keepMasks();
+  const rows = S.rules.map(r => ({ kind: "점수", label: ruleLabel(r), desc: r.desc || "", n: (() => { let c = 0; for (let i = 0; i < N; i++) if (mask.m[i] && ruleDrop(r, i)) c++; return c; })(), del: () => { S.rules = S.rules.filter(x => x !== r); } }));
+  if (camOn()) { let c = 0; for (let i = 0; i < N; i++) if (mask.m[i] && !keep.c[i]) c++; rows.push({ kind: "시점", label: camRuleLabel(), desc: "3단계 카메라 시점 지도에서 바꿔요", n: c, del: () => { S.cam.on = false; } }); }
+  if (S.excl.size) { let c = 0; for (const e of S.excl) if (mask.m[e]) c++; rows.push({ kind: "직접", label: `직접 제거 ${fmtN(S.excl.size)}개`, desc: `상세 팝업에서 뺀 시연 (episode ${exclList(8)}) · 5단계에서 하나씩 되돌릴 수 있어요`, n: c, del: () => { S.excl.clear(); } }); }
+  if (!rows.length) box.innerHTML = `<div class="rempty">아직 적용한 필터가 없어요. 위에서 미리본 규칙을 추가하거나, 규칙을 고르거나 직접 만들어 보세요.</div>`;
+  for (const r of rows) {
+    const d = document.createElement("div"); d.className = "rrow";
+    d.innerHTML = `<span class="rk">${esc(r.kind)}</span><span><b>${esc(r.label)}</b> <span class="rd">${esc(r.desc)}</span></span><span class="rn">이 규칙만으로 −${fmtN(r.n)}</span>`;
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label", r.label + " 지우기"); b.addEventListener("click", () => { r.del(); render(); });
+    d.appendChild(b); box.appendChild(d);
+  }
+  let n = 0, k = 0; for (let i = 0; i < N; i++) if (mask.m[i]) { n++; if (keep.all[i]) k++; }
+  $("r-summary").innerHTML = rows.length
+    ? `탐색 집합 <span class="num">${fmtN(n)}</span>개 → 필터 조합 후 <span class="big">${fmtN(k)}</span>개 남음 (<span class="hl">${n ? (100 * k / n).toFixed(0) : 0}%</span>).` +
+      (!S.fon && (S.rules.length || camOn()) ? ` <span class="note">점수·시점 필터는 지금 꺼져 있어요 (위 '필터 꺼짐'을 누르면 다시 켜져요).</span>` : "")
+    : "";
+  $("r-to-matrix").disabled = !filtersActive(); $("r-clear").disabled = !rows.length;
+}
 
-// ------------------------------------------------------------------ 3. Episode barcode
-let BC = { rows: [], y0: [], h: 2, x0: 0, sx: 1, tmin: 0, ml: 0 };
+// ------------------------------------------------------------------ STEP 3. 카메라 시점 지도
+let CV = null;          // 지도 좌표 변환
+const camBounds = (() => {
+  if (!CAM) return null;
+  const xs = [], ys = [];
+  for (let u = 0; u < CAM.NU; u++) if (CAM.ok[u]) { xs.push(CAM.P[u * 3]); ys.push(CAM.P[u * 3 + 1]); }
+  xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+  const x0 = Math.min(quantile(xs, 0.005), -0.25) - 0.1, x1 = Math.max(quantile(xs, 0.995), 0.9) + 0.1;
+  const yy = Math.max(Math.abs(quantile(ys, 0.005)), Math.abs(quantile(ys, 0.995)), 0.6) + 0.1;
+  return { x0, x1, y0: -yy, y1: yy };
+})();
+function initCameraControls() {
+  if (!CAM) return;
+  const live = () => { renderCamera(LAST.preCam); };
+  const commit = () => { render(); };
+  const bind = (id, fn, fmt) => { const e = $(id); e.addEventListener("input", () => { fn(+e.value); $(id + "-v").textContent = fmt(+e.value); live(); }); e.addEventListener("change", commit); };
+  bind("cam-dist", v => S.cam.dist = v / 100, v => v + " cm");
+  bind("cam-ang", v => S.cam.ang = v, v => v + "°");
+  bind("cam-z", v => { if (S.cam.target) { S.cam.target.p[2] = v / 100; } }, v => (v / 100).toFixed(2) + " m");
+  $("cam-which").addEventListener("change", e => { S.cam.which = e.target.value; render(); });
+  $("cam-on").addEventListener("change", e => { S.cam.on = e.target.checked && !!S.cam.target; render(); });
+  $("cam-clear").addEventListener("click", () => { S.cam.target = null; S.cam.on = false; render(); });
+  $("cam-common").addEventListener("click", () => {
+    const pre = LAST.preCam; if (!pre) return;
+    const w = new Float64Array(CAM.NU);
+    for (let i = 0; i < N; i++) if (pre.m[i]) { if (S.cam.which !== "2") w[CAM.c1[i]]++; if (S.cam.which !== "1") w[CAM.c2[i]]++; }
+    let best = -1, bw = 0; for (let u = 0; u < CAM.NU; u++) if (CAM.ok[u] && w[u] > bw) { bw = w[u]; best = u; }
+    if (best >= 0) setTargetFromCam(best);
+  });
+  const cv = $("cam-cv");
+  let drag = null;
+  const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  cv.addEventListener("pointerdown", ev => {
+    if (!CV) return;
+    const [mx, my] = pos(ev), t = S.cam.target;
+    if (t) {
+      const [tx, ty] = CV.toS(t.p[0], t.p[1]), [hx, hy] = CV.head(t);
+      if (Math.hypot(mx - hx, my - hy) < 12) drag = "dir"; else if (Math.hypot(mx - tx, my - ty) < 12) drag = "pos";
+    }
+    if (!drag) { const [wx, wy] = CV.toW(mx, my); setTargetAt(wx, wy); drag = "pos"; }
+    cv.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  cv.addEventListener("pointermove", ev => {
+    if (!CV) return;
+    const [mx, my] = pos(ev);
+    if (drag && S.cam.target) {
+      const t = S.cam.target, [wx, wy] = CV.toW(mx, my);
+      if (drag === "pos") { t.p[0] = wx; t.p[1] = wy; }
+      else { const el0 = Math.asin(Math.max(-1, Math.min(1, t.d[2]))), yaw = Math.atan2(wy - t.p[1], wx - t.p[0]); t.d = [Math.cos(el0) * Math.cos(yaw), Math.cos(el0) * Math.sin(yaw), Math.sin(el0)]; }
+      renderCamera(LAST.preCam); hideTip(); return;
+    }
+    const u = CV.hit(mx, my);
+    if (u >= 0) {
+      const w = CV.w[u], g = S.cam.target ? camGeom(u) : null;
+      showTip(`<div class="t">외부 카메라 위치</div>` + row("x · y · 높이", `${CAM.P[u * 3].toFixed(2)} · ${CAM.P[u * 3 + 1].toFixed(2)} · ${CAM.P[u * 3 + 2].toFixed(2)} m`) + row("이 집합에서 쓴 시연", fmtN(w)) + (g ? row("목표와 거리 · 각도", `${(g[0] * 100).toFixed(0)} cm · ${g[1].toFixed(0)}°`) : "") + `<div class="ex">로봇 base 기준 좌표 (x = 로봇 정면, y = 로봇 왼쪽)</div>`, ev.clientX, ev.clientY);
+    } else hideTip();
+  });
+  const end = () => { if (drag) { drag = null; render(); } };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  cv.addEventListener("mouseleave", hideTip);
+}
+function aimDir(p) { const v = [WORK[0] - p[0], WORK[1] - p[1], WORK[2] - p[2]], n = Math.hypot(...v) || 1; return v.map(x => x / n); }
+function setTargetAt(x, y) { const z = S.cam.target ? S.cam.target.p[2] : 0.45; const p = [x, y, z]; S.cam.target = { p, d: aimDir(p) }; S.cam.on = true; syncCamZ(); }
+function setTargetFromCam(u) { S.cam.target = { p: [CAM.P[u * 3], CAM.P[u * 3 + 1], CAM.P[u * 3 + 2]], d: [CAM.V[u * 3], CAM.V[u * 3 + 1], CAM.V[u * 3 + 2]] }; S.cam.on = true; syncCamZ(); render(); }
+function syncCamZ() { const z = S.cam.target ? S.cam.target.p[2] : 0.45; $("cam-z").value = Math.round(z * 100); $("cam-z-v").textContent = z.toFixed(2) + " m"; }
+function renderCamera(pre) {
+  if (!CAM) { $("camera").querySelector(".grid-cam").innerHTML = `<div class="empty-state">카메라 데이터가 없어요. code/extract_extras.py를 실행한 뒤 웹 데이터를 다시 만들어 주세요.</div>`; return; }
+  if (!pre) return;
+  $("cam-on").checked = camOn(); $("cam-on").disabled = !S.cam.target;
+  $("cam-z").disabled = !S.cam.target; $("cam-clear").disabled = !S.cam.target;
+  const which = S.cam.which;
+  // 고유 카메라별 이 집합의 시연 수
+  const w = new Float64Array(CAM.NU);
+  let nPre = 0;
+  for (let i = 0; i < N; i++) if (pre.m[i]) { nPre++; if (which !== "2") w[CAM.c1[i]]++; if (which !== "1") w[CAM.c2[i]]++; }
+  const t = S.cam.target, g = t ? camGeomAll() : null;
+  const pass = t ? camPassUnique(S.cam.dist, S.cam.ang) : null;
+  let nPass = 0; if (t) for (let i = 0; i < N; i++) if (pre.m[i] && camPassEp(i, pass)) nPass++;
+  // 지도
+  const box = $("cam-map"), cv = $("cam-cv"), B = camBounds;
+  const Wd = Math.max(box.clientWidth, 300), H = Math.round(Math.min(560, Math.max(320, Wd * 0.86)));
+  const ctx = setupCanvas(cv, Wd, H), pad = 24;
+  const sc = Math.min((Wd - 2 * pad) / (B.y1 - B.y0), (H - 2 * pad) / (B.x1 - B.x0));
+  const ox = (Wd - (B.y1 - B.y0) * sc) / 2, oy = (H - (B.x1 - B.x0) * sc) / 2;
+  const toS = (x, y) => [ox + (B.y1 - y) * sc, oy + (B.x1 - x) * sc];
+  const toW = (sx, sy) => [B.x1 - (sy - oy) / sc, B.y1 - (sx - ox) / sc];
+  const head = tt => { const [a, b] = toS(tt.p[0], tt.p[1]), hn = Math.hypot(tt.d[0], tt.d[1]) || 1; return [a - tt.d[1] / hn * 46, b - tt.d[0] / hn * 46]; };
+  const pts = [];
+  // 배경: 로봇 기준 원과 축
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--ink-3"); ctx.font = `10.5px ${css("--font-mono")}`;
+  const [rx, ry] = toS(0, 0);
+  for (const r of [0.5, 1.0, 1.5]) { ctx.beginPath(); ctx.arc(rx, ry, r * sc, 0, Math.PI * 2); ctx.stroke(); ctx.fillText(r.toFixed(1) + " m", rx + r * sc * 0.72 + 3, ry + r * sc * 0.72 + 12); }
+  ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx, H); ctx.moveTo(0, ry); ctx.lineTo(Wd, ry); ctx.stroke(); ctx.setLineDash([]);
+  // 작업 공간 (참고)
+  const [wx, wy] = toS(WORK[0], WORK[1]);
+  ctx.fillStyle = rgba(css("--ink-3"), 0.12); ctx.beginPath(); ctx.arc(wx, wy, 0.25 * sc, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = css("--ink-3"); ctx.textAlign = "center"; ctx.fillText("작업 공간", wx, wy + 4);
+  // 카메라 (고유 자세마다 한 번, 크기 = 시연 수)
+  const acc = css("--accent"), miss = css("--ink-3");
+  const order = []; for (let u = 0; u < CAM.NU; u++) if (CAM.ok[u] && w[u] > 0) order.push(u);
+  order.sort((a, b) => (pass ? pass[a] - pass[b] : 0) || w[b] - w[a]);
+  for (const u of order) {
+    const [sx, sy] = toS(CAM.P[u * 3], CAM.P[u * 3 + 1]);
+    const r = Math.min(9, 1.6 + Math.sqrt(w[u]) * 0.45), hit = pass ? pass[u] === 1 : true;
+    const colr = hit ? acc : miss, al = hit ? (pass ? 0.85 : 0.6) : 0.28;
+    const vx = CAM.V[u * 3], vy = CAM.V[u * 3 + 1], len = 7 + r * 1.2;
+    ctx.strokeStyle = rgba(colr, al); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - vy * len, sy - vx * len); ctx.stroke();
+    ctx.fillStyle = rgba(colr, al); ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+    pts.push([u, sx, sy, r]);
+  }
+  // 로봇
+  ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(rx, ry, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = css("--panel"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx, ry - 14); ctx.stroke();
+  ctx.fillStyle = css("--ink"); ctx.font = `600 11.5px ${css("--font-sans")}`; ctx.fillText("로봇 (정면 ↑)", rx, ry + 24);
+  // 목표
+  if (t) {
+    const [tx, ty] = toS(t.p[0], t.p[1]), [hx, hy] = head(t), at = css("--attn");
+    ctx.strokeStyle = at; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(tx, ty, S.cam.dist * sc, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = rgba(at, 0.08); ctx.fill();
+    // 각도 부채꼴 (수평면 투영)
+    const yawS = Math.atan2(hy - ty, hx - tx), a = S.cam.ang * Math.PI / 180;
+    ctx.fillStyle = rgba(at, 0.12); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.arc(tx, ty, 60, yawS - a, yawS + a); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = at; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.fillStyle = at; ctx.beginPath(); ctx.arc(hx, hy, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = css("--panel"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, ty, 8, 0, Math.PI * 2); ctx.fillStyle = at; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = css("--ink"); ctx.font = `600 12px ${css("--font-sans")}`; ctx.textAlign = "left"; ctx.fillText("내 카메라", tx + 12, ty - 10);
+  }
+  ctx.textAlign = "left";
+  CV = { toS, toW, head, w, hit: (mx, my) => { let best = -1, bd = 1e9; for (const [u, sx, sy, r] of pts) { const d = Math.hypot(mx - sx, my - sy); if (d < Math.max(r + 3, 6) && d < bd) { bd = d; best = u; } } return best; } };
+  $("cam-hint").hidden = !!t;
+  // 요약
+  $("cam-summary").innerHTML = t
+    ? `목표 시점에서 거리 <span class="num">${Math.round(S.cam.dist * 100)} cm</span>, 각도 <span class="num">${S.cam.ang}°</span> 안: <span class="big">${fmtN(nPass)}</span>개 남음 <span class="note">(이 집합 ${fmtN(nPre)}개의 ${nPre ? (100 * nPass / nPre).toFixed(0) : 0}%)</span>${camOn() ? "" : ` · <span class="hl">필터는 꺼져 있어요</span>`}`
+    : `이 집합 <span class="num">${fmtN(nPre)}</span>개 시연의 외부 카메라 ${fmtN(order.length)}가지 위치를 보여 줘요. 지도를 눌러 목표 시점을 정해요.`;
+  const kv = $("cam-kv"); kv.innerHTML = "";
+  if (t) {
+    const yaw = Math.atan2(t.d[1], t.d[0]) * 180 / Math.PI, pitch = -Math.asin(Math.max(-1, Math.min(1, t.d[2]))) * 180 / Math.PI;
+    kv.innerHTML = `<span>목표 위치 (x, y, 높이)</span><span>${t.p[0].toFixed(2)}, ${t.p[1].toFixed(2)}, ${t.p[2].toFixed(2)} m</span><span>보는 방향 (방위 · 내려다보는 각)</span><span>${yaw.toFixed(0)}° · ${pitch.toFixed(0)}°</span>`;
+  }
+  renderCamCurve(pre, t, g);
+  $("cam-note").textContent = "외부 카메라 자세는 DROID의 camera_extrinsics(로봇 base 기준)이고, 광축은 카메라 +z 방향이에요. 거리는 3차원 위치 차이, 각도는 두 광축이 이루는 각이에요. 원은 거리 기준을 수평면에 그린 것이고, 부채꼴은 각도 기준이에요. 같은 자리에 겹친 시연은 점 하나로 그리고 크기로 개수를 나타내요.";
+}
+function renderCamCurve(pre, t, g) {
+  const box = $("cam-curve"); box.innerHTML = "";
+  if (!t) { box.innerHTML = `<div class="empty-state">목표 시점을 정하면, 거리 기준을 좁힐수록 남는 시연 수가 어떻게 줄어드는지 보여 줘요.</div>`; return; }
+  const DMAX = 60, A = S.cam.ang, which = S.cam.which;
+  const h1 = new Float64Array(DMAX + 2), h2 = new Float64Array(DMAX + 2);
+  let total = 0;
+  for (let i = 0; i < N; i++) {
+    if (!pre.m[i]) continue; total++;
+    let best1 = Infinity, best2 = Infinity;
+    for (const u of which === "1" ? [CAM.c1[i]] : which === "2" ? [CAM.c2[i]] : [CAM.c1[i], CAM.c2[i]]) {
+      const d = g.d[u]; if (!Number.isFinite(d)) continue;
+      if (d < best2) best2 = d; if (g.a[u] <= A && d < best1) best1 = d;
+    }
+    const b1 = Math.ceil(best1 * 100), b2 = Math.ceil(best2 * 100);
+    if (b1 <= DMAX) h1[Math.max(0, b1)]++; if (b2 <= DMAX) h2[Math.max(0, b2)]++;
+  }
+  const c1 = new Float64Array(DMAX + 1), c2 = new Float64Array(DMAX + 1);
+  let s1 = 0, s2 = 0; for (let d = 0; d <= DMAX; d++) { s1 += h1[d]; s2 += h2[d]; c1[d] = s1; c2[d] = s2; }
+  const W = Math.max(box.clientWidth, 280), H = 190, ml = 48, mr = 14, mt = 14, mb = 32;
+  const ymax = Math.max(c2[DMAX], 1);
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "거리 기준에 따른 남는 시연 수" }, box);
+  const x = d => ml + d / DMAX * (W - ml - mr), y = c => mt + (1 - c / ymax) * (H - mt - mb);
+  for (const tk of niceTicks(0, ymax, 4)) { el("line", { x1: ml, x2: W - mr, y1: y(tk), y2: y(tk), stroke: css("--line"), "stroke-width": 1 }, svg); el("text", { x: ml - 6, y: y(tk) + 4, "text-anchor": "end", "font-size": 10.5, class: "mono" }, svg, fmtN(tk)); }
+  for (const tk of [0, 10, 20, 30, 40, 50, 60]) el("text", { x: x(tk), y: H - mb + 15, "text-anchor": "middle", "font-size": 10.5, class: "mono" }, svg, String(tk));
+  el("text", { x: (ml + W - mr) / 2, y: H - 3, "text-anchor": "middle", "font-size": 11 }, svg, "거리 기준 (cm)");
+  const line = (c, colr, dash, wdt) => { let dpath = ""; for (let d = 0; d <= DMAX; d++) dpath += (d ? "L" : "M") + x(d).toFixed(1) + "," + y(c[d]).toFixed(1); el("path", { d: dpath, fill: "none", stroke: colr, "stroke-width": wdt, "stroke-dasharray": dash || "none", "stroke-linejoin": "round" }, svg); };
+  line(c2, css("--ink-3"), "4 3", 1.5);
+  line(c1, css("--accent"), null, 2);
+  const dNow = Math.round(S.cam.dist * 100);
+  el("line", { x1: x(dNow), x2: x(dNow), y1: mt, y2: H - mb, stroke: css("--attn"), "stroke-width": 1.2, "stroke-dasharray": "3 3" }, svg);
+  el("circle", { cx: x(dNow), cy: y(c1[dNow]), r: 4.5, fill: css("--attn"), stroke: css("--panel"), "stroke-width": 2 }, svg);
+  const lab = el("text", { x: x(dNow) + (dNow > 40 ? -8 : 8), y: Math.max(mt + 10, y(c1[dNow]) - 8), "text-anchor": dNow > 40 ? "end" : "start", "font-size": 11.5, "font-weight": 600 }, svg, `지금 ${fmtN(c1[dNow])}개`); lab.style.fill = css("--ink");
+  el("text", { x: W - mr, y: Math.min(H - mb - 4, y(c2[DMAX]) - 6), "text-anchor": "end", "font-size": 11 }, svg, "각도 무시");
+  el("text", { x: W - mr, y: Math.min(H - mb - 4, y(c1[DMAX]) + 14), "text-anchor": "end", "font-size": 11 }, svg, `각도 ${A}° 안`).style.fill = css("--accent");
+  const hl = el("line", { x1: 0, x2: 0, y1: mt, y2: H - mb, stroke: css("--ink-3"), "stroke-width": 1, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => { const r = svg.getBoundingClientRect(), d = Math.max(0, Math.min(DMAX, Math.round((ev.clientX - r.left - ml) / (W - ml - mr) * DMAX))); hl.setAttribute("x1", x(d)); hl.setAttribute("x2", x(d)); hl.setAttribute("visibility", "visible"); showTip(`<div class="t">거리 기준 ${d} cm</div>` + row(`각도 ${A}° 안`, fmtN(c1[d]) + "개") + row("각도 무시", fmtN(c2[d]) + "개") + row("이 집합 전체", fmtN(total) + "개"), ev.clientX, ev.clientY); });
+  hit.addEventListener("mouseleave", () => { hl.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+// ------------------------------------------------------------------ STEP 4. Episode barcode
+let BC = { rows: [], y0: [], h: 2 };
 function stopType(j) { const h = fHs(j), s = fSb(j); return h >= 1 ? "작업 중 정지형 (1초 이상)" : s >= 1 ? "대기형 (대기 1초 이상)" : "정지 적음"; }
-function renderBarcode(mask, res) {
+function alignOff(j) { return S.a.align === "motion" ? fLead[j] : S.a.align === "grasp" ? (FR.gidx[j] < 65535 ? FR.gidx[j] : fLead[j]) : 0; }
+function renderBarcode(mask, final, res) {
   const box = $("a-box"); box.innerHTML = "";
   $("a-dir").textContent = S.a.desc ? "내림차순" : "오름차순";
   const lg = $("a-legend"); lg.innerHTML = "";
   [["--bc-move", "이동"], ["--bc-standby", "움직이기 전·끝난 뒤 대기"], ["--bc-hes", "작업 중 정지"], ["--bc-closed", "gripper 닫힘"]].forEach(([v, t]) => lg.insertAdjacentHTML("beforeend", `<span><span class="sw" style="background:var(${v})"></span>${t}</span>`));
-  const js = []; for (let j = 0; j < NF; j++) if (mask[FR.eid[j]]) js.push(j);
-  if (!js.length) { box.innerHTML = `<div class="empty-state">이 집합에는 궤적 데이터가 있는 시연이 없어요.<br>barcode와 궤적은 지금 지시문에 'drawer'가 들어간 ${fmtN(NF)}개 시연만 준비돼 있어요.</div>`; BC.rows = []; return; }
+  lg.insertAdjacentHTML("beforeend", `<span><span class="vid-badge" style="margin:0 4px 0 0">▶</span>영상 있음 (${fmtN(VID.eids.length)}개)</span>`);
+  const applied = S.a.group === "applied";
+  const src = applied ? mask.m : final.m, keep = keepMasks().all, keepX = keepMasks().x;
+  const js = []; for (let j = 0; j < NF; j++) if (FR.fam[j] === AF && src[FR.eid[j]] && (!S.a.vid || hasVid(FR.eid[j]))) js.push(j);
+  if (!js.length) { box.innerHTML = `<div class="empty-state">이 집합에는 '${esc(famLabel(AF))}' 궤적 데이터가 있는 시연이 ${S.a.vid ? "(영상 포함) " : ""}없어요.<br>barcode와 궤적은 ${FAMS.map(f => `${f.label}(${f.desc}) ${fmtN(f.n)}개`).join(", ")}에 준비돼 있어요.</div>`; BC.rows = []; BC.cv = null; return; }
   const get = SORTS[S.a.sort].get, dir = S.a.desc ? -1 : 1;
   const key = j => { const v = get(FR.eid[j], j); return Number.isNaN(v) ? null : v; };
   js.sort((a, b) => { const ka = key(a), kb = key(b); if (ka === null && kb === null) return a - b; if (ka === null) return 1; if (kb === null) return -1; return (ka - kb) * dir || a - b; });
-  const gname = j => S.a.group === "approach" ? (CL.gOf[j] >= 0 ? CL.groups[CL.gOf[j]].name : "정렬 안 됨") : S.a.group === "stop" ? stopType(j) : S.a.group === "site" ? AX.site.names[E.site[FR.eid[j]]] : S.a.group === "drop" ? (Number.isNaN(F[S.c.score][FR.eid[j]]) ? "점수 없음" : res.drop[FR.eid[j]] ? `자동 필터로 삭제 (${SCORES[S.c.score].short})` : "자동 필터 통과") : "";
+  const gname = j => S.a.group === "approach" ? (CL.gOf[j] >= 0 ? CL.groups[CL.gOf[j]].name : "정렬 안 됨") : S.a.group === "stop" ? stopType(j) : S.a.group === "ws" ? (OUT.flag[j] ? "특이한 작업 위치" : Number.isNaN(OUT.score[j]) ? "잡는 위치 없음" : "보통 작업 위치") : S.a.group === "site" ? AX.site.names[E.site[FR.eid[j]]] : S.a.group === "drop" ? (Number.isNaN(F[S.c.score][FR.eid[j]]) ? "점수 없음" : res.drop[FR.eid[j]] ? `자동 필터로 삭제 (${SCORES[S.c.score].short})` : "자동 필터 통과") : applied ? (keep[FR.eid[j]] ? "필터 조합 통과 (남김)" : !keepX[FR.eid[j]] ? "직접 제거" : "필터 조합으로 지움") : "";
   let groups = new Map();
   for (const j of js) { const g = gname(j); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(j); }
   let glist = [...groups.entries()];
   if (S.a.group === "approach") glist.sort((a, b) => CL.groups.findIndex(g => g.name === a[0]) - CL.groups.findIndex(g => g.name === b[0]));
+  else if (applied) { const ord = n => n.includes("통과") ? 0 : n === "직접 제거" ? 1 : 2; glist.sort((a, b) => ord(a[0]) - ord(b[0])); }
+  else if (S.a.group === "ws") { const ord = n => n.startsWith("특이") ? 0 : n.startsWith("보통") ? 1 : 2; glist.sort((a, b) => ord(a[0]) - ord(b[0])); }
   else if (S.a.group !== "none") glist.sort((a, b) => b[1].length - a[1].length);
-  if (S.a.group === "site" && glist.length > 8) { const pos = new Map(js.map((j, i) => [j, i])); const keep = glist.slice(0, 7), rest = glist.slice(7).flatMap(g => g[1]); rest.sort((a, b) => pos.get(a) - pos.get(b)); glist = keep.concat([["그 밖의 장소", rest]]); }
+  if (S.a.group === "site" && glist.length > 8) { const pos = new Map(js.map((j, i) => [j, i])); const keepG = glist.slice(0, 7), rest = glist.slice(7).flatMap(g => g[1]); rest.sort((a, b) => pos.get(a) - pos.get(b)); glist = keepG.concat([["그 밖의 장소", rest]]); }
   const cap = S.a.rows, total = js.length;
   const shown = glist.map(([name, list]) => [name, list, list.slice(0, Math.max(3, Math.round(cap * list.length / total)))]);
-  const W = Math.max(box.clientWidth, 300), ml = 6, mr = 8, axisH = 26, headH = S.a.group === "none" ? 0 : 18;
+  const anyVid = shown.some(g => g[2].some(j => hasVid(FR.eid[j])));
+  const ml = anyVid ? 12 : 6, mr = 8, axisH = 26, headH = S.a.group === "none" ? 0 : 18;
   const nrows = shown.reduce((s, g) => s + g[2].length, 0);
-  const h = Math.max(1.5, Math.min(9, 520 / nrows)), H = nrows * h + shown.length * headH + axisH + 4;
-  const lens = shown.flatMap(g => g[2]).map(j => fLen[j] - (S.a.align === "motion" ? fLead[j] : 0)).sort((a, b) => a - b);
-  const tmax = Math.max(quantile(lens, 0.98) / FPS * 1.05, 2), tmin = S.a.align === "motion" ? -Math.max(...shown.flatMap(g => g[2]).map(j => fLead[j])) / FPS : 0;
-  const cv = document.createElement("canvas"); box.appendChild(cv);
+  // 행 두께: '자동'은 한 화면(약 520px)에 맞추고, 고르면 그 두께로 그린 뒤 barcode만 스크롤
+  const h = S.a.rowH === "auto" ? Math.max(1.5, Math.min(9, 520 / nrows)) : +S.a.rowH;
+  const H = nrows * h + shown.length * headH + 4, MAXH = 640, scroll = H > MAXH;
+  const W = Math.max(box.clientWidth - (scroll ? scrollbarW() : 0), 300);
+  const lens = shown.flatMap(g => g[2]).map(j => fLen[j] - alignOff(j)).sort((a, b) => a - b);
+  const tmax = Math.max(quantile(lens, 0.98) / FPS * 1.05, 2), tmin = S.a.align !== "rec" ? -Math.min(Math.max(...shown.flatMap(g => g[2]).map(alignOff)), quantile(shown.flatMap(g => g[2]).map(alignOff).sort((a, b) => a - b), 0.98) * 1.05) / FPS : 0;
+  const wrap = document.createElement("div"); wrap.className = "bc-scroll"; wrap.style.maxHeight = MAXH + "px"; wrap.style.overflowY = scroll ? "auto" : "hidden"; box.appendChild(wrap);
+  const cv = document.createElement("canvas"); wrap.appendChild(cv);
   const ctx = setupCanvas(cv, W, H);
   const sx = (W - ml - mr) / (tmax - tmin), X = t => ml + (t - tmin) * sx;
   const cols = [css("--bc-move"), css("--bc-hes"), css("--bc-closed"), css("--bc-standby")];
   const rows = [], y0s = [];
   let y = 2;
   ctx.font = `600 11.5px ${css("--font-sans")}`;
+  const vcol = css("--accent"), gap = h >= 8 ? 2 : h > 3 ? 1 : 0;      // 두꺼운 행은 행 사이를 조금 더 띄움
   for (const [name, list, sub] of shown) {
     if (headH) { ctx.fillStyle = css("--ink-2"); ctx.fillText(`${name} · ${fmtN(list.length)}개${sub.length < list.length ? ` 중 ${fmtN(sub.length)}개 표시` : ""}`, ml, y + 12); y += headH; }
     for (const j of sub) {
-      const off0 = S.a.align === "motion" ? -fLead[j] : 0;
+      const off0 = -alignOff(j);
       let f = off0;
       for (let r = FR.off[j]; r < FR.off[j + 1]; r++) {
         const n = FR.rn[r], t0 = f / FPS, t1 = (f + n) / FPS; f += n;
         if (t1 <= tmin || t0 >= tmax) continue;
         ctx.fillStyle = cols[FR.rs[r]];
         const xa = X(Math.max(t0, tmin)), xb = X(Math.min(t1, tmax));
-        ctx.fillRect(xa, y, Math.max(xb - xa, 0.6), Math.max(h - (h > 3 ? 1 : 0), 1));
+        ctx.fillRect(xa, y, Math.max(xb - xa, 0.6), Math.max(h - gap, 1));
+      }
+      if (hasVid(FR.eid[j])) {
+        ctx.fillStyle = vcol;
+        if (h >= 5) { const th = h - gap; ctx.beginPath(); ctx.moveTo(2, y + 0.5); ctx.lineTo(2 + Math.min(7, th * 0.8), y + th / 2); ctx.lineTo(2, y + th - 0.5); ctx.closePath(); ctx.fill(); }
+        else ctx.fillRect(2, y, 6, Math.max(h, 1.5));
       }
       rows.push(j); y0s.push(y); y += h;
     }
   }
-  // 시간축
-  const ay = H - axisH + 6;
-  ctx.strokeStyle = css("--line-2"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ml, ay); ctx.lineTo(W - mr, ay); ctx.stroke();
-  ctx.fillStyle = css("--ink-3"); ctx.font = `10.5px ${css("--font-mono")}`; ctx.textAlign = "center";
-  const axisLab = S.a.align === "motion" ? "움직임 시작 기준 시간 (s)" : "시간 (s)", labW = ctx.measureText(axisLab).width + 24;
-  for (const t of niceTicks(tmin, tmax, 6)) { const xx = X(t); ctx.fillRect(xx, ay, 1, 4); if (xx < W - mr - labW) ctx.fillText(String(t), xx, ay + 15); }
-  ctx.textAlign = "right"; ctx.fillText(axisLab, W - mr, ay + 15); ctx.textAlign = "left";
-  if (S.a.align === "motion") { ctx.strokeStyle = css("--ink-3"); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), ay); ctx.stroke(); ctx.setLineDash([]); }
-  BC = { rows, y0: y0s, h, cv, ctx, X, W, H };
+  if (S.a.align !== "rec") { ctx.strokeStyle = css("--ink-3"); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), H); ctx.stroke(); ctx.setLineDash([]); }
+  // 시간축 (스크롤해도 보이도록 barcode 아래에 따로)
+  const acv = document.createElement("canvas"); box.appendChild(acv);
+  const actx = setupCanvas(acv, W, axisH), ay = 6;
+  actx.strokeStyle = css("--line-2"); actx.lineWidth = 1; actx.beginPath(); actx.moveTo(ml, ay); actx.lineTo(W - mr, ay); actx.stroke();
+  actx.fillStyle = css("--ink-3"); actx.font = `10.5px ${css("--font-mono")}`; actx.textAlign = "center";
+  const axisLab = S.a.align === "motion" ? "움직임 시작 기준 시간 (s)" : S.a.align === "grasp" ? "잡기 시작 기준 시간 (s)" : "시간 (s)", labW = actx.measureText(axisLab).width + 24;
+  for (const t of niceTicks(tmin, tmax, 6)) { const xx = X(t); actx.fillRect(xx, ay, 1, 4); if (xx < W - mr - labW) actx.fillText(String(t), xx, ay + 15); }
+  actx.textAlign = "right"; actx.fillText(axisLab, W - mr, ay + 15);
+  if (scroll) { const n = document.createElement("p"); n.className = "note"; n.textContent = `행 ${fmtN(nrows)}개 · 두께 ${h}px · barcode 안에서 스크롤해요.`; box.appendChild(n); }
+  BC = { rows, y0: y0s, h, cv, ctx, X, W, H, wrap };
   drawBarcodeMarks();
+  cv.style.cursor = "pointer";
   cv.addEventListener("mousemove", ev => {
     const r = cv.getBoundingClientRect(), yy = ev.clientY - r.top;
     let k = -1; for (let i = 0; i < BC.rows.length; i++) if (yy >= BC.y0[i] && yy < BC.y0[i] + Math.max(BC.h, 1)) { k = i; break; }
@@ -793,14 +1588,21 @@ function renderBarcode(mask, res) {
     if (j >= 0) showTip(episodeTip(j), ev.clientX, ev.clientY); else hideTip();
   });
   cv.addEventListener("mouseleave", () => { S.hover = -1; hideTip(); drawBarcodeMarks(); drawBundleHover(); });
-  cv.addEventListener("click", () => { S.sel = S.hover; renderDetail(); drawBarcodeMarks(); drawBundleHover(); });
+  cv.addEventListener("click", () => { if (S.hover < 0) return; S.sel = S.hover; renderDetail(); drawBarcodeMarks(); drawBundleHover(); hideTip(); openEpisode(FR.eid[S.sel], S.sel); });
 }
 let bcOverlay = null;
+function scrollBarcodeTo(j) {                 // 고른 시연의 행이 스크롤 밖이면 보이게
+  if (!BC.wrap || j < 0) return; const k = BC.rows.indexOf(j); if (k < 0) return;
+  const w = BC.wrap, y = BC.y0[k];
+  if (y < w.scrollTop || y + BC.h > w.scrollTop + w.clientHeight) w.scrollTop = Math.max(0, y - w.clientHeight / 2);
+}
+let _sbw = null;
+function scrollbarW() { if (_sbw === null) { const d = document.createElement("div"); d.style.cssText = "position:absolute;top:-999px;width:100px;height:100px;overflow:scroll"; document.body.appendChild(d); _sbw = d.offsetWidth - d.clientWidth; d.remove(); } return _sbw; }
 function drawBarcodeMarks() {
-  if (!BC.cv) return;
-  const box = $("a-box");
-  if (!bcOverlay || !box.contains(bcOverlay)) { bcOverlay = document.createElement("canvas"); bcOverlay.style.position = "absolute"; bcOverlay.style.pointerEvents = "none"; box.style.position = "relative"; box.appendChild(bcOverlay); }
-  bcOverlay.style.left = BC.cv.offsetLeft + "px"; bcOverlay.style.top = BC.cv.offsetTop + "px";
+  if (!BC.cv || !BC.wrap) return;
+  const box = BC.wrap;
+  if (!bcOverlay || !box.contains(bcOverlay)) { bcOverlay = document.createElement("canvas"); bcOverlay.style.position = "absolute"; bcOverlay.style.pointerEvents = "none"; box.appendChild(bcOverlay); }
+  bcOverlay.style.left = "0px"; bcOverlay.style.top = "0px";
   const ctx = setupCanvas(bcOverlay, BC.W, BC.H);
   ctx.clearRect(0, 0, BC.W, BC.H);
   for (const [j, colr, lw] of [[S.sel, css("--ink"), 2], [S.hover, css("--hl"), 2]]) {
@@ -808,125 +1610,523 @@ function drawBarcodeMarks() {
     ctx.strokeStyle = colr; ctx.lineWidth = lw; ctx.strokeRect(1, BC.y0[k] - 1.5, BC.W - 2, Math.max(BC.h, 1) + 3);
   }
 }
-const f1 = (v, d, u) => Number.isNaN(v) ? "-" : v.toFixed(d) + (u || "");
-const pct = v => Number.isNaN(v) ? "-" : (v * 100).toFixed(0) + "%";
 function episodeTip(j) {
   const e = FR.eid[j], g = CL.gOf[j] >= 0 ? CL.groups[CL.gOf[j]].name : "-";
-  return `<div class="t">episode ${e}</div><div class="ex" style="margin:0 0 4px">${esc(trunc(D.instr[E.ins[e]] || "(지시문 없음)", 90))}</div>` +
+  return `<div class="t">episode ${e}${hasVid(e) ? ' <span class="vid-badge">▶ 영상</span>' : ""}</div><div class="ex" style="margin:0 0 4px">${esc(trunc(D.instr[E.ins[e]] || "(지시문 없음)", 90))}</div>` +
     row("환경", AX.site.names[E.site[e]]) + row("정지 비율", pct(F.idle[e])) + row("대기 / 작업 중 정지", `${f1(fSb(j), 1, " s")} / ${f1(fHs(j), 1, " s")}`) +
     row("시연 길이", f1(F.dur[e], 1, " s")) + row("경로 효율", f1(F.eff[e], 2)) + row("잡기 횟수", String(E.grasp[e])) +
-    row("접근 방식", g) + row("접근각", f1(fAng(j), 0, "°"));
+    row("접근 방식", g) + row("접근각", f1(fAng(j), 0, "°")) +
+    (hasOrg(j) && FR.mode[j] > 0 ? row("잡는 위치 (x, y, 높이)", orgPt(j).map(v => v.toFixed(2)).join(", ") + " m" + (OUT.flag[j] ? " · 특이" : "")) : "") +
+    `<div class="ex">눌러서 상세${hasVid(e) ? "·영상" : ""} 보기</div>`;
 }
 function renderDetail() {
   const d = $("detail");
-  if (S.sel < 0) { d.textContent = "줄이나 궤적을 누르면 그 시연의 정보가 여기 나와요."; return; }
+  if (S.sel < 0) { d.textContent = "줄이나 궤적을 누르면 그 시연의 상세 정보와 영상이 팝업으로 열려요."; return; }
   const j = S.sel, e = FR.eid[j];
-  d.innerHTML = `<b>episode ${e}</b> · ${esc(AX.site.names[E.site[e]])} · ${E.succ[e] === 1 ? "성공" : "실패"} · “${esc(D.instr[E.ins[e]] || "지시문 없음")}” · 정지 ${pct(F.idle[e])} (대기 ${f1(fSb(j), 1, " s")}, 작업 중 ${f1(fHs(j), 1, " s")}) · 길이 ${f1(F.dur[e], 1, " s")} · 경로 효율 ${f1(F.eff[e], 2)} · 잡기 ${E.grasp[e]}회 · 접근 방식 ${CL.gOf[j] >= 0 ? esc(CL.groups[CL.gOf[j]].name) : "-"}`;
+  d.innerHTML = `<span><b>episode ${e}</b>${hasVid(e) ? ' <span class="vid-badge">▶ 영상</span>' : ""} · ${esc(AX.site.names[E.site[e]])} · ${E.succ[e] === 1 ? "성공" : "실패"} · “${esc(D.instr[E.ins[e]] || "지시문 없음")}” · 정지 ${pct(F.idle[e])} (대기 ${f1(fSb(j), 1, " s")}, 작업 중 ${f1(fHs(j), 1, " s")}) · 길이 ${f1(F.dur[e], 1, " s")} · 경로 효율 ${f1(F.eff[e], 2)} · 잡기 ${E.grasp[e]}회 · 접근 방식 ${CL.gOf[j] >= 0 ? esc(CL.groups[CL.gOf[j]].name) : "-"}</span>`;
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "상세 다시 열기"; b.addEventListener("click", () => openEpisode(e, j)); d.appendChild(b);
 }
 
-// ------------------------------------------------------------------ 4. 접근 방식 bundle
+// ------------------------------------------------------------------ STEP 4. 접근 방식 bundle
 let BU = [];
-function renderBundle(mask) {
+// 작업 위치 특이도: 지금 남은 시연(궤적 종류 하나)의 잡는(접촉) 위치가 집합 중앙에서 얼마나 떨어졌는지
+let OUT = { score: new Float32Array(NF).fill(NaN), flag: new Uint8Array(NF), med: null, thr: NaN, n: 0 };
+function computeOutliers(final) {
+  const score = new Float32Array(NF).fill(NaN), flag = new Uint8Array(NF);
+  const js = []; for (let j = 0; j < NF; j++) if (FR.fam[j] === AF && FR.mode[j] > 0 && hasOrg(j) && final.m[FR.eid[j]]) js.push(j);
+  if (js.length < 8) { OUT = { score, flag, med: null, thr: NaN, n: 0 }; return; }
+  const med = [0, 1, 2].map(d => median(js.map(j => FR.org[j * 3 + d] / 1000)));
+  const ds = js.map(j => Math.hypot(FR.org[j * 3] / 1000 - med[0], FR.org[j * 3 + 1] / 1000 - med[1], FR.org[j * 3 + 2] / 1000 - med[2]));
+  const s = ds.slice().sort((a, b) => a - b), q1 = quantile(s, 0.25), q3 = quantile(s, 0.75), thr = q3 + 1.5 * (q3 - q1);
+  let n = 0; js.forEach((j, k) => { score[j] = ds[k]; if (ds[k] > thr) { flag[j] = 1; n++; } });
+  OUT = { score, flag, med, thr, n };
+}
+function robotFrame() { return S.b.frame === "robot" && !!FR.org; }
+// 그림 좌표 [가로, 세로]. 정렬: (x, z 또는 y) 그대로. 로봇 기준 옆: (x, z), 위: (−y, x) → 화면 위 = 로봇 정면, 왼쪽 = 로봇 왼쪽
+function ptGetters() {
+  const side = S.b.view === "side", d2 = side ? 2 : 1;
+  if (!robotFrame()) return { A: (j, p) => [appPt(j, p, 0), appPt(j, p, d2)], B: (j, p) => [aftPt(j, p, 0), aftPt(j, p, d2)], O: () => [0, 0] };
+  const map = b => side ? [b[0], b[2]] : [-b[1], b[0]];
+  return { A: (j, p) => map(basePt(j, appPt(j, p, 0), appPt(j, p, 1), appPt(j, p, 2))), B: (j, p) => map(basePt(j, aftPt(j, p, 0), aftPt(j, p, 1), aftPt(j, p, 2))), O: j => map(orgPt(j)) };
+}
+function renderBundle(final) {
   const box = $("b-box"); box.innerHTML = ""; BU = [];
-  const gs = CL.groups.map((g, gi) => ({ ...g, gi, mem: g.mem.filter(j => mask[FR.eid[j]] && FR.mode[j] > 0) })).filter(g => g.mem.length);
+  const pp = FAMS[AF].key === "pickplace", robot = robotFrame(), side = S.b.view === "side";
+  const { A, B, O } = ptGetters();
+  const DRAW_CAP = 1200;                                  // 그룹마다 그리는 궤적 상한 (고르게 뽑음, 개수 표시는 전체)
+  const capMem = (all, n) => {
+    let mem = all;
+    if (all.length > n) { const step = all.length / n; mem = Array.from({ length: n }, (_, i) => all[Math.floor(i * step)]); }
+    const set = new Set(mem);
+    for (const j of all) if ((robot && OUT.flag[j]) || j === S.sel) { if (!set.has(j)) { set.add(j); mem.push(j); } }   // 특이 위치·선택 시연은 항상 그림
+    return { mem, set };
+  };
+  const gs = CL.groups.map((g, gi) => {
+    const all = g.mem.filter(j => final.m[FR.eid[j]] && FR.mode[j] > 0 && (!S.a.vid || hasVid(FR.eid[j])));
+    return { ...g, gi, all, ...capMem(all, DRAW_CAP), nAll: all.length };
+  }).filter(g => g.all.length);
   if (!gs.length) { box.innerHTML = `<div class="empty-state" style="flex:1">보여 줄 궤적이 없어요.</div>`; $("b-note").textContent = ""; return; }
-  const d2 = S.b.view === "side" ? 2 : 1;
-  const xsAll = [], ysAll = [];
-  for (const g of gs) for (const j of g.mem) for (let p = 0; p < NAP; p += 3) { xsAll.push(appPt(j, p, 0)); ysAll.push(appPt(j, p, d2)); }
-  xsAll.sort((a, b) => a - b); ysAll.sort((a, b) => a - b);
-  const x0 = Math.min(quantile(xsAll, 0.01), -0.05) - 0.02, x1 = Math.max(quantile(xsAll, 0.995), 0.05) + 0.02;
-  const y0 = Math.min(quantile(ysAll, 0.005), -0.05) - 0.02, y1 = Math.max(quantile(ysAll, 0.995), 0.05) + 0.02;
-  const total = gs.reduce((s, g) => s + g.mem.length, 0);
+  if (robot && gs.length > 1) { const all = gs.flatMap(g => g.all); gs.unshift({ name: "전체", gi: -1, all, ...capMem(all, 1500), nAll: all.length, total: true }); }
+  const hs = [], vs = [];
+  for (const g of gs) { if (g.total) continue; for (const j of g.mem) { for (let p = 0; p < NAP; p += 3) { const q = A(j, p); hs.push(q[0]); vs.push(q[1]); } if (FR.aft) for (let p = 0; p < NAF; p += 3) { const q = B(j, p); hs.push(q[0]); vs.push(q[1]); } } }
+  hs.sort((a, b) => a - b); vs.sort((a, b) => a - b);
+  let x0, x1, y0, y1;
+  if (robot) {
+    // 로봇 앞 작업 공간을 고정 틀로 깔고(집합끼리 비교 가능), 모든 잡는 위치가 보이게 넓힘 (±1.4 m까지)
+    const F0 = side ? [-0.15, 0.95, -0.4, 0.9] : [-0.9, 0.9, -0.15, 0.95];
+    let oh0 = Infinity, oh1 = -Infinity, ov0 = Infinity, ov1 = -Infinity;
+    for (const g of gs) if (!g.total) for (const j of g.all) { const q = O(j); if (q[0] < oh0) oh0 = q[0]; if (q[0] > oh1) oh1 = q[0]; if (q[1] < ov0) ov0 = q[1]; if (q[1] > ov1) ov1 = q[1]; }
+    const cl = v => Math.max(-1.4, Math.min(1.4, v));
+    x0 = cl(Math.min(F0[0], quantile(hs, 0.01), oh0) - 0.03); x1 = cl(Math.max(F0[1], quantile(hs, 0.99), oh1) + 0.03);
+    y0 = cl(Math.min(F0[2], quantile(vs, 0.005), ov0) - 0.03); y1 = cl(Math.max(F0[3], quantile(vs, 0.995), ov1) + 0.03);
+  } else {
+    x0 = Math.min(quantile(hs, 0.01), -0.05) - 0.02; x1 = Math.max(quantile(hs, 0.99), 0.05) + 0.02;
+    y0 = Math.min(quantile(vs, 0.005), -0.05) - 0.02; y1 = Math.max(quantile(vs, 0.995), 0.05) + 0.02;
+  }
+  const total = gs.filter(g => !g.total).reduce((s, g) => s + g.nAll, 0);
   const W = box.clientWidth || 600, colsN = W >= gs.length * 170 + 12 * (gs.length - 1) ? gs.length : W >= 2 * 170 + 12 ? Math.min(2, gs.length) : 1;
   const per = Math.max(150, Math.min(320, Math.floor((W - 12 * (colsN - 1)) / colsN) - 1));
   const pw = per, ph = Math.min(320, Math.max(150, pw * (y1 - y0) / (x1 - x0)));
   const sc = Math.min((pw - 12) / (x1 - x0), (ph - 12) / (y1 - y0));
   const tx = x => 6 + (x - x0) * sc + ((pw - 12) - (x1 - x0) * sc) / 2, ty = y => ph - 6 - (y - y0) * sc - ((ph - 12) - (y1 - y0) * sc) / 2;
+  const line = (ctx, get, n, j) => { ctx.beginPath(); for (let p = 0; p < n; p++) { const q = get(j, p), X = tx(q[0]), Y = ty(q[1]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); };
   for (const g of gs) {
+    const nOut = robot ? g.all.reduce((s, j) => s + OUT.flag[j], 0) : 0;
     const wrap = document.createElement("div"); wrap.className = "sm"; box.appendChild(wrap);
-    const btn = document.createElement("button"); btn.type = "button"; btn.className = "sm-title"; btn.setAttribute("aria-pressed", String(S.f.group === g.gi));
-    btn.innerHTML = `<b>${esc(g.name)}</b><span class="num">${fmtN(g.mem.length)}개 (${(100 * g.mem.length / total).toFixed(0)}%) · 접근각 ${Number.isNaN(g.ang) ? "-" : (g.ang >= 0 ? "+" : "") + g.ang.toFixed(0) + "°"}</span>`;
-    btn.title = "이 접근 방식만 탐색 집합에 남기기"; btn.addEventListener("click", () => { S.f.group = S.f.group === g.gi ? null : g.gi; render(); });
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "sm-title"; btn.setAttribute("aria-pressed", String(g.total ? S.f.group === null : S.f.group === g.gi));
+    const sub = g.total ? `${fmtN(g.nAll)}개 · 특이 위치 ${fmtN(nOut)}개` : `${fmtN(g.nAll)}개 (${(100 * g.nAll / total).toFixed(0)}%) · ${robot ? `특이 위치 ${fmtN(nOut)}개` : `접근각 ${Number.isNaN(g.ang) ? "-" : (g.ang >= 0 ? "+" : "") + g.ang.toFixed(0) + "°"}`}`;
+    btn.innerHTML = `<b>${esc(g.name)}</b><span class="num">${sub}${g.nAll > g.mem.length ? ` · ${fmtN(g.mem.length)}개만 그림` : ""}</span>`;
+    btn.title = g.total ? "접근 방식 필터 풀기" : "이 접근 방식만 탐색 집합에 남기기";
+    btn.addEventListener("click", () => { S.f.group = g.total || S.f.group === g.gi ? null : g.gi; render(); });
     wrap.appendChild(btn);
-    const cv = document.createElement("canvas"); wrap.appendChild(cv);
+    const cv = document.createElement("canvas");
     const ov = document.createElement("canvas"); ov.style.position = "absolute"; ov.style.pointerEvents = "none";
-    const holder = document.createElement("div"); holder.style.position = "relative"; wrap.replaceChild(holder, cv); holder.appendChild(cv); holder.appendChild(ov);
+    const holder = document.createElement("div"); holder.style.position = "relative"; wrap.appendChild(holder); holder.appendChild(cv); holder.appendChild(ov);
     ov.style.left = "0px"; ov.style.top = "0px";
     const ctx = setupCanvas(cv, pw, ph);
     ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, pw - 1, ph - 1);
-    ctx.beginPath(); ctx.moveTo(tx(x0), ty(0)); ctx.lineTo(tx(x1), ty(0)); ctx.stroke();
+    if (robot && !side) { ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(tx(0), ty(0), 0.855 * sc, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }   // 팔이 닿는 범위 (약 0.85 m)
+    else { ctx.beginPath(); ctx.moveTo(tx(x0), ty(0)); ctx.lineTo(tx(x1), ty(0)); ctx.stroke(); }
     const alpha = Math.max(0.04, Math.min(0.25, 3 / Math.sqrt(g.mem.length)));
+    const plain = robot ? g.mem.filter(j => !OUT.flag[j]) : g.mem;
+    if (FR.aft) { ctx.strokeStyle = rgba(css("--ink-3"), alpha * 0.8); ctx.lineWidth = 1; for (const j of plain) line(ctx, B, NAF, j); }   // 잡은 뒤 경로 (옅게)
     ctx.strokeStyle = `rgba(${css("--traj")},${alpha})`; ctx.lineWidth = 1;
-    for (const j of g.mem) { ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(appPt(j, p, 0)), Y = ty(appPt(j, p, d2)); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); }
-    ctx.setLineDash([4, 3]); ctx.strokeStyle = css("--ink-3"); ctx.lineWidth = 1.2;
-    CL.meds.forEach((m, gi) => { if (!m || gi === g.gi) return; ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(m[p * 3]), Y = ty(m[p * 3 + d2]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); });
-    ctx.setLineDash([]);
-    const m = CL.meds[g.gi];
-    if (m) { ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2.4; ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(m[p * 3]), Y = ty(m[p * 3 + d2]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); }
-    ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(tx(0), ty(0), 3.5, 0, Math.PI * 2); ctx.fill();
-    // 10 cm 눈금
+    for (const j of plain) line(ctx, A, NAP, j);
+    if (!robot) {                                         // 중앙 접근 경로는 잡는 지점을 맞춘 좌표에서만 뜻이 있음
+      const d2 = side ? 2 : 1;
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = css("--ink-3"); ctx.lineWidth = 1.2;
+      CL.meds.forEach((m, gi) => { if (!m || gi === g.gi) return; ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(m[p * 3]), Y = ty(m[p * 3 + d2]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); });
+      ctx.setLineDash([]);
+      const m = CL.meds[g.gi];
+      if (m) { ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2.4; ctx.beginPath(); for (let p = 0; p < NAP; p++) { const X = tx(m[p * 3]), Y = ty(m[p * 3 + d2]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); }
+      ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(tx(0), ty(0), 3.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = rgba(css("--ink"), Math.min(0.5, alpha * 2));   // 잡는(접촉) 위치
+      for (const j of plain) { const q = O(j); ctx.fillRect(tx(q[0]) - 1, ty(q[1]) - 1, 2, 2); }
+      const at = css("--attn"), outs = g.mem.filter(j => OUT.flag[j]);   // 특이한 작업 위치
+      // 몇 개뿐이면 경로까지 진하게, 많으면 경로는 옅게 두고 잡는 위치 점으로 보여 줌 (나머지 데이터를 가리지 않게)
+      const aOut = outs.length <= 30 ? 0.75 : Math.max(alpha * 1.5, Math.min(0.3, 1.2 / Math.sqrt(outs.length)));
+      ctx.lineWidth = outs.length <= 30 ? 1.3 : 1;
+      for (const j of outs) { ctx.strokeStyle = rgba(at, aOut); line(ctx, A, NAP, j); if (FR.aft) { ctx.strokeStyle = rgba(at, aOut * 0.6); line(ctx, B, NAF, j); } }
+      ctx.fillStyle = at; ctx.strokeStyle = css("--panel"); ctx.lineWidth = 0.8;
+      for (const j of outs) { const q = O(j); ctx.beginPath(); ctx.arc(tx(q[0]), ty(q[1]), outs.length <= 30 ? 2.8 : 2.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(tx(0), ty(0), 5, 0, Math.PI * 2); ctx.fill();   // 로봇 base
+      ctx.font = `10.5px ${css("--font-sans")}`; ctx.fillStyle = css("--ink-2");
+      ctx.fillText("로봇", tx(0) + 7, ty(0) + (side ? -6 : 4));
+      ctx.fillStyle = css("--ink-3"); ctx.fillText(side ? "→ 로봇 정면 · ↑ 높이" : "↑ 로봇 정면 · ← 로봇 왼쪽", 8, 14);
+    }
     ctx.strokeStyle = css("--ink-3"); ctx.lineWidth = 1.5; const sbx = 10, sby = ph - 12; ctx.beginPath(); ctx.moveTo(sbx, sby); ctx.lineTo(sbx + 0.1 * sc, sby); ctx.stroke();
     ctx.fillStyle = css("--ink-3"); ctx.font = `10.5px ${css("--font-mono")}`; ctx.fillText("10 cm", sbx, sby - 4);
-    BU.push({ g, cv, ov, tx, ty, d2, pw, ph });
+    BU.push({ g, cv, ov, tx, ty, A, B, pw, ph });
+    cv.style.cursor = "pointer";
     cv.addEventListener("mousemove", ev => {
       const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
       let best = -1, bd = 64;
-      for (const j of g.mem) for (let p = 1; p < NAP; p++) {
-        const ax = tx(appPt(j, p - 1, 0)), ay = ty(appPt(j, p - 1, d2)), bx = tx(appPt(j, p, 0)), by = ty(appPt(j, p, d2));
+      for (const j of g.mem) { let pa = A(j, 0), ax = tx(pa[0]), ay = ty(pa[1]); for (let p = 1; p < NAP; p++) {
+        const pb = A(j, p), bx = tx(pb[0]), by = ty(pb[1]);
         const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy; let t = L ? ((mx - ax) * vx + (my - ay) * vy) / L : 0; t = Math.max(0, Math.min(1, t));
         const dx = ax + t * vx - mx, dy = ay + t * vy - my, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = j; }
-      }
+        ax = bx; ay = by;
+      } }
       if (best !== S.hover) { S.hover = best; drawBarcodeMarks(); drawBundleHover(); }
       if (best >= 0) showTip(episodeTip(best), ev.clientX, ev.clientY); else hideTip();
     });
     cv.addEventListener("mouseleave", () => { S.hover = -1; hideTip(); drawBarcodeMarks(); drawBundleHover(); });
-    cv.addEventListener("click", () => { S.sel = S.hover; renderDetail(); drawBarcodeMarks(); drawBundleHover(); });
+    cv.addEventListener("click", () => { if (S.hover < 0) return; S.sel = S.hover; renderDetail(); drawBarcodeMarks(); drawBundleHover(); scrollBarcodeTo(S.sel); hideTip(); openEpisode(FR.eid[S.sel], S.sel); });
   }
-  $("b-note").textContent = `${S.b.view === "side" ? "옆에서 본 모습: 가로 = 당기는 방향(왼쪽), 세로 = 높이." : "위에서 본 모습: 가로 = 당기는 방향(왼쪽), 세로 = 옆 방향."} 굵은 선 = 중앙 경로, 점선 = 다른 방식의 중앙 경로. 잡은 시연은 접근 경로 마지막 2/3로 k-means(k=${S.b.k})를 돌리고, 잡기 없는 시연은 가장 멀리 나간 지점을 원점으로 맞췄어요. 탐색 집합을 바꾸면 다시 군집해요.`;
+  if (robot) {
+    const m = OUT.med;
+    $("b-note").textContent = `로봇 base 기준 좌표예요 (${side ? "가로 = 로봇 정면 방향 x, 세로 = 높이 z, 가로선 = base 높이" : "화면 위 = 로봇 정면 x, 왼쪽 = 로봇 왼쪽 y, 점선 원 = 팔이 닿는 범위 약 0.85 m"}). 파란 선 = 잡기까지, 회색 선 = ${pp ? "잡은 뒤 놓을 때까지" : "잡은 뒤 끝까지"}, 점 = 잡는(잡기 없으면 가장 멀리 뻗은) 위치. ` +
+      (m ? `주황 = 잡는 위치가 이 집합의 중앙 (${m.map(v => v.toFixed(2)).join(", ")} m)에서 ${(OUT.thr * 100).toFixed(0)} cm 넘게 떨어진 시연 ${fmtN(OUT.n)}개 (중앙까지 거리의 Q3 + 1.5·IQR 밖, 3차원 거리).${side ? " 옆으로(y) 벗어난 시연은 옆에서 보면 가운데에 겹쳐 보이니 '위에서'로도 확인해요." : ""} barcode를 '작업 위치 특이도'로 정렬하면 이 시연들이 위로 와요. ` : "") +
+      `접근 방식 묶음은 잡는 지점 기준 좌표에서 계산한 그대로예요.`;
+  } else {
+    const views = side
+      ? (pp ? "옆에서 본 모습: 가로 = 옮기는 방향(오른쪽), 세로 = 높이." : "옆에서 본 모습: 가로 = 당기는 방향(왼쪽), 세로 = 높이.")
+      : (pp ? "위에서 본 모습: 가로 = 옮기는 방향(오른쪽), 세로 = 옆 방향." : "위에서 본 모습: 가로 = 당기는 방향(왼쪽), 세로 = 옆 방향.");
+    $("b-note").textContent = `잡는 지점 기준 좌표예요: 시연마다 잡는 순간의 손 위치를 원점(검은 점)에 놓고, ${pp ? "옮기는 방향이 오른쪽" : "당기는 방향이 왼쪽"}을 향하게 돌렸어요. 그래서 '어떻게 접근하는가'를 비교하기 좋고, 작업 공간의 '어디서'는 '로봇 기준'으로 바꿔서 봐요. ${views} 파란 선 = 잡기까지의 접근 경로, 회색 선 = ${pp ? "잡은 뒤 놓을 때까지의 옮기는 경로 (왼편·오른편 = 옮기는 방향을 바라볼 때)" : "잡은 뒤 끝까지(당기기)"}. 굵은 선 = 중앙 접근 경로, 점선 = 다른 방식의 중앙 경로. 잡은 시연은 접근 경로 마지막 2/3로 k-means(k=${S.b.k})를 돌리고${pp ? "" : ", 잡기 없는 시연은 가장 멀리 나간 지점을 원점으로 맞췄어요"}. 탐색 집합을 바꾸면 다시 군집해요.`;
+  }
   drawBundleHover();
 }
 function drawBundleHover() {
   for (const b of BU) {
     const ctx = setupCanvas(b.ov, b.pw, b.ph); ctx.clearRect(0, 0, b.pw, b.ph);
     for (const [j, colr] of [[S.sel, css("--ink")], [S.hover, css("--hl")]]) {
-      if (j < 0 || !b.g.mem.includes(j)) continue;
+      if (j < 0 || !b.g.set.has(j)) continue;
       ctx.strokeStyle = colr; ctx.lineWidth = 3; ctx.beginPath();
-      for (let p = 0; p < NAP; p++) { const X = b.tx(appPt(j, p, 0)), Y = b.ty(appPt(j, p, b.d2)); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+      for (let p = 0; p < NAP; p++) { const q = b.A(j, p), X = b.tx(q[0]), Y = b.ty(q[1]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
       ctx.stroke();
+      if (FR.aft) { ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); for (let p = 0; p < NAF; p++) { const q = b.B(j, p), X = b.tx(q[0]), Y = b.ty(q[1]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); ctx.setLineDash([]); }
     }
   }
 }
 
+// ------------------------------------------------------------------ 시연 상세 팝업 (영상·barcode·궤적 동기화)
+const dlg = $("ep-modal");
+let EPV = null;   // { e, j, video, raf, ... }
+function stateAt(j, frame) { let f = 0; for (let r = FR.off[j]; r < FR.off[j + 1]; r++) { f += FR.rn[r]; if (frame < f) return FR.rs[r]; } return FR.off[j + 1] > FR.off[j] ? FR.rs[FR.off[j + 1] - 1] : 0; }
+function openEpisode(e, jHint, list) {
+  let j = jHint != null && jHint >= 0 && FR.eid[jHint] === e ? jHint : FOF[AF][e];
+  if (j < 0) for (let f = 0; f < FAMS.length && j < 0; f++) j = FOF[f][e];
+  // 이전·다음으로 넘길 목록: 따로 주지 않으면 지금 barcode에 그려진 순서
+  if (!list) { const l = (BC.rows || []).map(r => FR.eid[r]); if (l.includes(e)) list = l; }
+  const idx = list ? list.indexOf(e) : -1;
+  closeEpisode(true);
+  const v = hasVid(e), file = VID.files[String(e)];
+  const succ = E.succ[e] === 1 ? "성공" : E.succ[e] === 0 ? "실패" : "미상";
+  const cams = CAM ? [CAM.c1[e], CAM.c2[e]] : [];
+  const nav = idx >= 0 ? `<button type="button" class="btn" id="ep-prev" title="이전 시연 (← 키)"${idx === 0 ? " disabled" : ""}>◀ 이전</button><span class="nav">${fmtN(idx + 1)} / ${fmtN(list.length)}</span><button type="button" class="btn" id="ep-next" title="다음 시연 (→ 키)"${idx === list.length - 1 ? " disabled" : ""}>다음 ▶</button>` : "";
+  dlg.innerHTML = `
+    <div class="ep-head"><div><h2 id="ep-title">episode ${e}${v ? ' <span class="vid-badge">▶ 영상</span>' : ""}<span id="ep-excl-badge"></span></h2><div class="sub">${esc(AX.site.names[E.site[e]])} · ${succ} · 작업 ${esc(AX.verb.names[E.verb[e]])} · 물체 ${esc(AX.obj.names[E.obj[e]])}${j >= 0 ? ` · 궤적 종류 ${esc(famLabel(FR.fam[j]))}` : ""}</div></div>
+      <div class="acts">${nav}<button type="button" class="btn danger" id="ep-excl" aria-pressed="false" title="내보낼 목록(5단계)에서 이 시연을 빼요. 다시 누르면 되돌려요.">이 데이터 제거</button><button type="button" class="x" id="ep-x" aria-label="닫기" autofocus>×</button></div></div>
+    <div class="ep-body">
+      <div class="ep-top">
+        <p class="ep-instr">“${esc(D.instr[E.ins[e]] || "지시문 없음")}”</p>
+        ${v ? `<div class="vid-box"><video id="ep-video" src="${esc(file)}" muted playsinline preload="auto" loop></video>${VID.views.map(s => `<span class="vl">${esc(s)}</span>`).join("")}</div>` : `<div class="vid-none">이 시연은 데모용 영상을 받아 두지 않았어요.<br>영상은 barcode에 ▶ 표시가 있는 ${fmtN(VID.eids.length)}개 시연만 준비돼 있어요 (STEP 4의 '▶ 영상 있는 시연만').</div>`}
+        ${v ? `<div class="vid-ctl"><button type="button" class="btn" id="ep-play">일시정지</button><div class="seg" role="group" aria-label="재생 속도" id="ep-speed"><button type="button" data-v="0.5">0.5×</button><button type="button" data-v="1" aria-pressed="true">1×</button><button type="button" data-v="2">2×</button><button type="button" data-v="4">4×</button></div><span class="time" id="ep-time">0.0 s</span></div>` : ""}
+        <div class="ep-tl" id="ep-tl"></div>
+        <div class="legend">${[["--bc-move", "이동"], ["--bc-standby", "대기"], ["--bc-hes", "작업 중 정지"], ["--bc-closed", "gripper 닫힘"]].map(([c, t]) => `<span><span class="sw" style="background:var(${c})"></span>${t}</span>`).join("")}${v ? "<span>barcode를 누르면 그 시점으로 이동해요</span>" : ""}</div>
+      </div>
+      <div class="ep-bottom">
+        <div class="ep-plots" id="ep-plots"></div>
+        <div class="ep-col">
+          <div class="ep-metrics" id="ep-metrics"></div>
+          <div class="toolbar">${CAM ? `<button type="button" class="btn" id="ep-cam1">외부 카메라 1을 시점 목표로</button><button type="button" class="btn" id="ep-cam2">외부 카메라 2를 시점 목표로</button>` : ""}</div>
+        </div>
+      </div>
+    </div>`;
+  $("ep-x").addEventListener("click", () => closeEpisode());
+  $("ep-excl").addEventListener("click", () => { toggleExclude(e); updateEpExcl(); });
+  if (idx >= 0) { $("ep-prev").addEventListener("click", () => goEpisode(-1)); $("ep-next").addEventListener("click", () => goEpisode(1)); }
+  if (CAM) { $("ep-cam1").addEventListener("click", () => { if (CAM.ok[cams[0]]) { closeEpisode(); setTargetFromCam(cams[0]); $("camera").scrollIntoView({ behavior: "smooth" }); } }); $("ep-cam2").addEventListener("click", () => { if (CAM.ok[cams[1]]) { closeEpisode(); setTargetFromCam(cams[1]); $("camera").scrollIntoView({ behavior: "smooth" }); } }); }
+  EPV = { e, j, v, list, idx, video: v ? $("ep-video") : null, raf: 0, len: j >= 0 ? fLen[j] : (Number.isFinite(F.dur[e]) ? Math.max(1, Math.round(F.dur[e] * FPS)) : FPS) };
+  updateEpExcl();
+  if (!dlg.open) dlg.showModal();
+  // 팝업 폭이 정해진 뒤(또는 창 크기가 바뀌면) 타임라인을 다시 그려 영상 폭과 맞춤
+  EPV.tlW = 0;
+  EPV.ro = new ResizeObserver(() => { const box = $("ep-tl"); if (!EPV || !box) return; if (Math.abs(box.clientWidth - EPV.tlW) >= 2) { drawEpTimeline(); if (EPV.video) drawEpPlayhead(EPV.video.currentTime * FPS); } });
+  EPV.ro.observe($("ep-tl"));
+  requestAnimationFrame(() => {
+    drawEpTimeline(); drawEpPlots(0);
+    if (EPV && EPV.video) {
+      const vd = EPV.video;
+      vd.play().catch(() => {});
+      $("ep-play").addEventListener("click", () => { if (vd.paused) vd.play(); else vd.pause(); });
+      vd.addEventListener("play", () => $("ep-play").textContent = "일시정지"); vd.addEventListener("pause", () => $("ep-play").textContent = "재생");
+      $("ep-speed").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; vd.playbackRate = +b.dataset.v; for (const x of $("ep-speed").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b)); });
+      const tick = () => { if (!EPV || !EPV.video) return; const fr = vd.currentTime * FPS; $("ep-time").textContent = `${vd.currentTime.toFixed(1)} / ${(EPV.len / FPS).toFixed(1)} s`; drawEpPlayhead(fr); drawEpPlots(fr); EPV.raf = requestAnimationFrame(tick); };
+      EPV.raf = requestAnimationFrame(tick);
+    }
+  });
+}
+function renderEpMetrics() {
+  if (!EPV) return; const e = EPV.e, j = EPV.j;
+  const g = j >= 0 && FR.fam[j] === AF && CL.gOf[j] >= 0 ? CL.groups[CL.gOf[j]].name : "-";
+  const met = [["정지 비율", pct(F.idle[e])], ["대기 / 작업 중 정지", j >= 0 ? `${f1(fSb(j), 1, " s")} / ${f1(fHs(j), 1, " s")}` : "-"], ["시연 길이", f1(F.dur[e], 1, " s")], ["경로 효율", f1(F.eff[e], 2)], ["jerk", f1(F.jerk[e], 2)], ["잡기 횟수", E.grasp[e] + "회"], ["접근 방식", g], ["접근각", j >= 0 ? f1(fAng(j), 0, "°") : "-"]];
+  if (j >= 0) {                                           // 앞뒤 대기만 잘라 내면 정지 비율이 얼마나 줄어드는지
+    const L = fLen[j], lead = fLead[j], last = FR.off[j + 1] - 1, trail = last >= FR.off[j] && FR.rs[last] === 3 && last !== FR.off[j] ? FR.rn[last] : 0;
+    if (lead + trail >= FPS * 0.5 && Number.isFinite(F.idle[e]) && L > lead + trail) {
+      const after = Math.max(0, (F.idle[e] * L - lead - trail) / (L - lead - trail));
+      met.splice(2, 0, [`앞 ${(lead / FPS).toFixed(1)} s·뒤 ${(trail / FPS).toFixed(1)} s 대기를 자르면`, `정지 비율 ${pct(F.idle[e])} → ${pct(after)}`]);
+    }
+  }
+  if (j >= 0 && FR.mode[j] > 0 && hasOrg(j)) met.push([FR.mode[j] === 1 ? "잡는 위치 (x, y, 높이)" : "접촉 위치 (x, y, 높이)", orgPt(j).map(v => v.toFixed(2)).join(", ") + " m" + (FR.fam[j] === AF && OUT.flag[j] ? " · 이 집합에서 특이한 위치" : "")]);
+  if (CAM) [CAM.c1[e], CAM.c2[e]].forEach((u, k) => met.push([`외부 카메라 ${k + 1} (x, y, 높이)`, CAM.ok[u] ? `${CAM.P[u * 3].toFixed(2)}, ${CAM.P[u * 3 + 1].toFixed(2)}, ${CAM.P[u * 3 + 2].toFixed(2)} m` : "-"]));
+  const km = keepMasks();
+  met.push(["내보내기 (5단계)", !km.x[e] ? "직접 제거함 (목록에서 빠짐)" : km.all[e] ? (filtersActive() ? "포함 (필터 조합 통과)" : "포함") : "필터 조합으로 지워짐"]);
+  $("ep-metrics").innerHTML = met.map(([k, val]) => `<span>${esc(k)}</span><span>${esc(val)}</span>`).join("");
+}
+function updateEpExcl() {
+  if (!EPV || !$("ep-excl")) return;
+  const on = S.excl.has(EPV.e);
+  $("ep-excl").setAttribute("aria-pressed", String(on)); $("ep-excl").textContent = on ? "제거 취소" : "이 데이터 제거";
+  $("ep-excl-badge").innerHTML = on ? '<span class="excl-badge">내보내기에서 제거됨</span>' : "";
+  renderEpMetrics();
+}
+function goEpisode(d) {
+  if (!EPV || !EPV.list || EPV.idx < 0) return;
+  const k = EPV.idx + d, list = EPV.list; if (k < 0 || k >= list.length) return;
+  const e2 = list[k], j2 = FOF[AF][e2];
+  if (j2 >= 0 && BC.rows && BC.rows.includes(j2)) { S.sel = j2; renderDetail(); drawBarcodeMarks(); drawBundleHover(); scrollBarcodeTo(j2); }
+  openEpisode(e2, j2, list);
+}
+dlg.addEventListener("keydown", ev => {
+  if (ev.target.closest && ev.target.closest("input, select, textarea")) return;
+  if (ev.key === "ArrowLeft") { goEpisode(-1); ev.preventDefault(); } else if (ev.key === "ArrowRight") { goEpisode(1); ev.preventDefault(); }
+});
+function closeEpisode(keepOpen) {
+  if (EPV) { cancelAnimationFrame(EPV.raf); if (EPV.ro) EPV.ro.disconnect(); if (EPV.video) { EPV.video.pause(); EPV.video.removeAttribute("src"); EPV.video.load(); } }
+  EPV = null;
+  if (!keepOpen && dlg.open) dlg.close();
+}
+dlg.addEventListener("close", () => closeEpisode(true));
+dlg.addEventListener("click", ev => { if (ev.target === dlg) closeEpisode(); });
+function drawEpTimeline() {
+  const box = $("ep-tl"); if (!box || !EPV) return; box.innerHTML = "";
+  const j = EPV.j, W = Math.max(box.clientWidth, 300), H = 42;
+  EPV.tlW = box.clientWidth;
+  const cv = document.createElement("canvas"), ov = document.createElement("canvas");
+  const holder = document.createElement("div"); holder.style.position = "relative"; holder.appendChild(cv); holder.appendChild(ov); box.appendChild(holder);
+  ov.style.position = "absolute"; ov.style.left = "0"; ov.style.top = "0"; ov.style.pointerEvents = "none";
+  const ctx = setupCanvas(cv, W, H), L = Math.max(EPV.len, 1), X = f => f / L * W;
+  if (j >= 0) {
+    const cols = [css("--bc-move"), css("--bc-hes"), css("--bc-closed"), css("--bc-standby")];
+    let f = 0; for (let r = FR.off[j]; r < FR.off[j + 1]; r++) { ctx.fillStyle = cols[FR.rs[r]]; ctx.fillRect(X(f), 4, Math.max(X(f + FR.rn[r]) - X(f), 0.8), 22); f += FR.rn[r]; }
+  } else { ctx.fillStyle = css("--line"); ctx.fillRect(0, 4, W, 22); ctx.fillStyle = css("--ink-3"); ctx.font = `11.5px ${css("--font-sans")}`; ctx.fillText("이 시연은 프레임 데이터가 없어 상태 구간을 그릴 수 없어요", 8, 19); }
+  ctx.fillStyle = css("--ink-3"); ctx.font = `10.5px ${css("--font-mono")}`; ctx.textAlign = "center";
+  for (const t of niceTicks(0, L / FPS, 8)) { const xx = X(t * FPS); ctx.fillRect(xx, 27, 1, 3); ctx.fillText(t + "s", Math.min(Math.max(xx, 10), W - 12), 40); }
+  EPV.tl = { ov, W, H, X };
+  if (EPV.video) {
+    let down = false;
+    const seek = ev => { const r = cv.getBoundingClientRect(); EPV.video.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * L / FPS; };
+    cv.addEventListener("pointerdown", ev => { down = true; seek(ev); cv.setPointerCapture(ev.pointerId); });
+    cv.addEventListener("pointermove", ev => { if (down) seek(ev); });
+    cv.addEventListener("pointerup", () => down = false);
+  } else cv.style.cursor = "default";
+  drawEpPlayhead(-1);
+}
+function drawEpPlayhead(fr) {
+  if (!EPV || !EPV.tl) return;
+  const { ov, W, H, X } = EPV.tl, ctx = setupCanvas(ov, W, H);
+  if (fr < 0) return;
+  const xx = X(fr); ctx.fillStyle = css("--ink"); ctx.fillRect(xx - 1, 0, 2, 30);
+  ctx.beginPath(); ctx.moveTo(xx - 5, 0); ctx.lineTo(xx + 5, 0); ctx.lineTo(xx, 6); ctx.closePath(); ctx.fill();
+}
+function drawEpPlots(fr) {
+  const box = $("ep-plots"); if (!box || !EPV) return;
+  const e = EPV.e, j = EPV.j, k = VID.idx[e];
+  if (!EPV.plots) {
+    box.innerHTML = "";
+    const mk = cap => { const f = document.createElement("figure"), c = document.createElement("canvas"), fc = document.createElement("figcaption"); fc.textContent = cap; f.appendChild(c); f.appendChild(fc); box.appendChild(f); return c; };
+    if (k >= 0) {
+      const a = VID.off[k], b = VID.off[k + 1], P = []; for (let i = a; i < b; i++) P.push([VID.xyz[i * 3] / 1000, VID.xyz[i * 3 + 1] / 1000, VID.xyz[i * 3 + 2] / 1000]);
+      EPV.plots = { kind: "raw", P, top: mk("위에서 (로봇 base 기준) · 카메라 1·2 위치 포함"), side: mk("옆에서 (x–높이)") };
+    } else if (j >= 0 && FR.mode[j] > 0 && hasOrg(j)) {
+      // 영상이 없는 시연: 정렬해 둔 접근·잡은 뒤 경로를 로봇 base 기준으로 되돌려 같은 좌표계로 그림
+      const P = [], st = [];
+      for (let p = 0; p < NAP; p++) { P.push(basePt(j, appPt(j, p, 0), appPt(j, p, 1), appPt(j, p, 2))); st.push(0); }
+      if (FR.aft) for (let p = 1; p < NAF; p++) { P.push(basePt(j, aftPt(j, p, 0), aftPt(j, p, 1), aftPt(j, p, 2))); st.push(2); }
+      EPV.plots = { kind: "raw", P, st, top: mk("위에서 (로봇 base 기준) · 카메라 1·2 위치 포함 · 요약 경로"), side: mk("옆에서 (x–높이) · 회색 = 잡기까지, 파랑 = 잡은 뒤") };
+    } else if (j >= 0 && FR.mode[j] > 0) {
+      EPV.plots = { kind: "aligned", top: mk("위에서 · 잡는 지점 기준 정렬"), side: mk("옆에서 · 잡는 지점 기준 정렬") };
+    } else { box.innerHTML = `<div class="empty-state" style="grid-column:1/-1">이 시연은 궤적 데이터가 없어요.</div>`; EPV.plots = { kind: "none" }; }
+  }
+  const PL = EPV.plots; if (PL.kind === "none") return;
+  const W = Math.min(360, Math.max(Math.floor((box.clientWidth - 10) / 2), 140)), H = Math.round(W * 0.78);
+  const draw = (cv, pts, hx, hy, extra, cur, labels) => {
+    const ctx = setupCanvas(cv, W, H);
+    const xs = pts.map(p => p[0]).concat(extra.map(p => p[0])), ys = pts.map(p => p[1]).concat(extra.map(p => p[1]));
+    let a0 = Math.min(...xs), a1 = Math.max(...xs), b0 = Math.min(...ys), b1 = Math.max(...ys);
+    const sa = Math.max(a1 - a0, 0.15) * 1.18, sb = Math.max(b1 - b0, 0.15) * 1.18, ca = (a0 + a1) / 2, cb = (b0 + b1) / 2;
+    const sc = Math.min((W - 16) / sa, (H - 22) / sb), T = (u, v) => [W / 2 + (hx ? -1 : 1) * (u - ca) * sc, H / 2 + 4 + (hy ? -1 : 1) * (v - cb) * sc];
+    const span = Math.max(sa, sb);
+    ctx.strokeStyle = css("--line"); ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+    for (const ex of extra) { const [sx, sy] = T(ex[0], ex[1]); ctx.fillStyle = ex[2]; ctx.beginPath(); ctx.arc(sx, sy, ex[3] || 4, 0, Math.PI * 2); ctx.fill(); if (ex[4]) { ctx.strokeStyle = ex[2]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx, sy); const [qx, qy] = T(ex[0] + ex[4][0] * span * 0.12, ex[1] + ex[4][1] * span * 0.12); ctx.lineTo(qx, qy); ctx.stroke(); } if (ex[5]) { ctx.fillStyle = css("--ink-2"); ctx.font = `10.5px ${css("--font-sans")}`; const tw = ctx.measureText(ex[5]).width; ctx.fillText(ex[5], sx + 6 + tw > W - 4 ? sx - 6 - tw : sx + 6, sy - 6); } }
+    const cols = [css("--ink-3"), css("--bc-hes"), css("--bc-closed"), css("--bc-standby")];
+    ctx.lineWidth = 2;
+    for (let i = 1; i < pts.length; i++) { const [ax, ay] = T(pts[i - 1][0], pts[i - 1][1]), [bx, by] = T(pts[i][0], pts[i][1]); ctx.strokeStyle = pts[i][2] != null ? cols[pts[i][2]] : css("--accent"); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+    if (cur) { const [cx, cy] = T(cur[0], cur[1]); ctx.fillStyle = css("--hl"); ctx.strokeStyle = css("--panel"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    const sbx = 8, sby = H - 10; ctx.strokeStyle = css("--ink-3"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sbx, sby); ctx.lineTo(sbx + 0.1 * sc, sby); ctx.stroke(); ctx.fillStyle = css("--ink-3"); ctx.font = `10px ${css("--font-mono")}`; ctx.fillText("10 cm", sbx, sby - 3);
+    if (labels) { ctx.fillStyle = css("--ink-3"); ctx.font = `10px ${css("--font-sans")}`; ctx.fillText(labels, 8, 13); }
+  };
+  if (PL.kind === "raw") {
+    const st = PL.st || PL.P.map((p, i) => j >= 0 ? stateAt(j, i * VID.step) : null);
+    const ci = fr >= 0 && !PL.st ? Math.min(PL.P.length - 1, Math.floor(fr / VID.step)) : -1;
+    const ex = [[0, 0, css("--ink"), 6, null, "로봇"]];
+    if (CAM) [CAM.c1[e], CAM.c2[e]].forEach((u, kk) => { if (CAM.ok[u]) ex.push([CAM.P[u * 3], CAM.P[u * 3 + 1], css("--accent"), 4.5, [CAM.V[u * 3], CAM.V[u * 3 + 1]], "카메라 " + (kk + 1)]); });
+    // 위에서: 화면 위 = +x, 왼쪽 = +y → (u=y, v=x)로 넣고 둘 다 뒤집음
+    draw(PL.top, PL.P.map((p, i) => [p[1], p[0], st[i]]), true, true, ex.map(q => [q[1], q[0], q[2], q[3], q[4] ? [q[4][1], q[4][0]] : null, q[5]]), ci >= 0 ? [PL.P[ci][1], PL.P[ci][0]] : null, "↑ 로봇 정면");
+    draw(PL.side, PL.P.map((p, i) => [p[0], p[2], st[i]]), false, true, [], ci >= 0 ? [PL.P[ci][0], PL.P[ci][2]] : null, "→ 로봇 정면");
+  } else {
+    const ptsA = (d2) => { const out = []; for (let p = 0; p < NAP; p++) out.push([appPt(j, p, 0), appPt(j, p, d2), 0]); if (FR.aft) for (let p = 1; p < NAF; p++) out.push([aftPt(j, p, 0), aftPt(j, p, d2), 2]); return out; };
+    draw(PL.top, ptsA(1), false, true, [[0, 0, css("--ink"), 3.5]], null, "");
+    draw(PL.side, ptsA(2), false, true, [[0, 0, css("--ink"), 3.5]], null, "");
+  }
+}
+
+// ------------------------------------------------------------------ STEP 5. 내보내기
+const LAST = { final: { m: null, n: 0 }, mask: null, preCam: null, lost: null };
+let xDirty = true, xVisible = false;
+function exportIds() { const out = []; const m = LAST.final.m; if (!m) return out; for (let i = 0; i < N; i++) if (m[i]) out.push(i); return out; }
+function exportString() {
+  const ids = exportIds(), fmt = $("x-fmt").value;
+  if (fmt === "json") return JSON.stringify({ dataset: D.meta.dataset, created: new Date().toISOString().slice(0, 10), conditions: conditionParts(), filters: filterParts(), excluded_by_hand: [...S.excl].sort((a, b) => a - b), count: ids.length, episode_index: ids });
+  if (fmt === "py") return `# DROIDScope · ${D.meta.dataset} · ${ids.length}개\n# 조건: ${conditionParts().join(", ") || "없음"}\n# 필터: ${filterParts().join(", ") || "없음"}\nepisode_index = [${ids.join(", ")}]\n`;
+  return ids.join(", ");
+}
+function renderExport(final) {
+  const parts = conditionParts(), fl = filterParts();
+  let sites = new Set(), objs = new Set(), ok = 0, n = 0;
+  for (let i = 0; i < N; i++) if (final.m[i]) { n++; sites.add(E.site[i]); if (E.obj[i] > 2) objs.add(E.obj[i]); if (E.succ[i] === 1) ok++; }
+  $("x-summary").innerHTML = `최종 집합 <span class="big">${fmtN(n)}</span>개 episode · 수집 장소 ${fmtN(sites.size)}곳 · 물체 ${fmtN(objs.size)}종 · 성공 ${n ? (100 * ok / n).toFixed(0) : 0}%<br><span class="note">조건: ${esc(parts.join(" · ") || "없음 (전체)")} | 필터: ${esc(fl.join(" · ") || "없음")}</span>`;
+  // 직접 뺀 시연: 번호를 누르면 상세, × 를 누르면 다시 넣기
+  const xw = $("x-excl-wrap"), xb = $("x-excl"); xw.hidden = !S.excl.size; xb.innerHTML = "";
+  [...S.excl].sort((a, b) => a - b).forEach(e => {
+    const c = document.createElement("span"); c.className = "chip flt";
+    const a = document.createElement("button"); a.type = "button"; a.textContent = `#${e}`; a.title = trunc(D.instr[E.ins[e]] || "(지시문 없음)", 80) + " · 눌러서 상세 보기";
+    a.style.cssText = "width:auto;height:auto;padding:0;font:inherit;color:inherit;cursor:pointer"; a.addEventListener("click", () => openEpisode(e));
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label", `episode ${e} 다시 넣기`); b.addEventListener("click", () => { S.excl.delete(e); render(); });
+    c.appendChild(a); c.appendChild(b); xb.appendChild(c);
+  });
+  xDirty = true; if (xVisible) renderExportText();
+}
+function renderExportText(force) {
+  if (!xDirty && !force) return;
+  const ids = exportIds(), cap = 20000, fmt = $("x-fmt").value;
+  const txt = fmt === "csv" ? ids.slice(0, cap).join(", ") : exportString();
+  $("x-text").value = fmt === "csv" ? txt : (txt.length > 400000 ? txt.slice(0, 400000) + " …" : txt);
+  $("x-note").textContent = ids.length > cap && fmt === "csv" ? `${fmtN(ids.length)}개 중 앞 ${fmtN(cap)}개만 보여요. 복사·저장은 전체예요.` : `${fmtN(ids.length)}개`;
+  xDirty = false;
+}
+
+// ------------------------------------------------------------------ 두 집합 비교 (A/B)
+let cmpA = null, cmpB = null, cmpAxis = "site", cmpPage = 0;
+function cmpSelected() { const m = $("cmp-basis").value === "final" ? LAST.final.m : LAST.mask.m, out = []; for (let i = 0; i < N; i++) if (m[i]) out.push(i); return out; }
+function cmpControls() {
+  if (!LAST.mask) return;
+  const nAll = LAST.mask.n, nFin = LAST.final.n, n = $("cmp-basis").value === "final" ? nFin : nAll;
+  $("cmp-current").textContent = `지금 저장하면 ${fmtN(n)}개 · ${conditionParts().join(" · ") || "조건 없음"}${filterParts().length && $("cmp-basis").value === "final" ? " · 필터 " + filterParts().length + "개" : ""}`;
+  $("cmp-save-a").disabled = !n; $("cmp-save-b").disabled = !cmpA || !n;
+}
+function cmpSave(which) {
+  const ids = cmpSelected(); if (!ids.length || (which === "B" && !cmpA)) return;
+  const basis = $("cmp-basis").value;
+  const snap = { ids, set: new Set(ids), conditions: conditionParts().join(" · ") || "조건 없음", filters: basis === "final" ? filterParts() : [], basis };
+  if (which === "A") cmpA = snap; else cmpB = snap;
+  cmpPage = 0; cmpDraw(); cmpControls();
+}
+function cmpParts() { return { onlyA: cmpA.ids.filter(i => !cmpB.set.has(i)), onlyB: cmpB.ids.filter(i => !cmpA.set.has(i)), common: cmpA.ids.filter(i => cmpB.set.has(i)) }; }
+function cmpFixed(k) { const vals = new Set(); for (const i of cmpA.ids) { vals.add(AX[k].codes[i]); if (vals.size > 1) return null; } for (const i of cmpB.ids) { vals.add(AX[k].codes[i]); if (vals.size > 1) return null; } return vals.size === 1 ? [...vals][0] : null; }
+function cmpDraw() {
+  for (const [k, s] of [["a", cmpA], ["b", cmpB]]) if (s) {
+    $("cmp-" + k).textContent = fmtN(s.ids.length) + "개";
+    $("cmp-cond-" + k).textContent = `${s.conditions} | ${s.basis === "final" ? "필터 적용 후" : "탐색 집합 전체"}${s.filters.length ? " | 필터: " + s.filters.join(", ") : ""}`;
+    $("cmp-save-" + k).textContent = `지금 집합으로 집합 ${k === "a" ? "1" : "2"} 바꾸기`;
+  }
+  const ready = !!(cmpA && cmpB);
+  $("cmp-empty").hidden = ready; $("cmp-result").hidden = !ready;
+  if (!ready) return;
+  const parts = cmpParts();
+  const fixed = ["verb", "obj"].map(k => [k, cmpFixed(k)]).filter(([, v]) => v !== null);
+  $("cmp-summary").innerHTML = `공통 <span class="num">${fmtN(parts.common.length)}</span>개 · 집합 1에만 <span class="num">${fmtN(parts.onlyA.length)}</span>개 · 집합 2에만 <span class="num">${fmtN(parts.onlyB.length)}</span>개` + (fixed.length ? `<br><span class="note">${fixed.map(([k, v]) => `${AX[k].label}: 두 집합 모두 '${esc(AX[k].names[v])}'`).join(" · ")}</span>` : "");
+  if (["verb", "obj"].includes(cmpAxis) && cmpFixed(cmpAxis) !== null) cmpAxis = "site";
+  $("cmp-axis").value = cmpAxis;
+  for (const o of $("cmp-axis").options) o.disabled = ["verb", "obj"].includes(o.value) && cmpFixed(o.value) !== null;
+  const axis = AX[cmpAxis], ca = {}, cb = {};
+  cmpA.ids.forEach(i => ca[axis.codes[i]] = (ca[axis.codes[i]] || 0) + 1); cmpB.ids.forEach(i => cb[axis.codes[i]] = (cb[axis.codes[i]] || 0) + 1);
+  const prop = (c, k, n) => n ? (c[k] || 0) / n : 0, diff = k => Math.abs(prop(ca, k, cmpA.ids.length) - prop(cb, k, cmpB.ids.length));
+  const keys = [...new Set([...Object.keys(ca), ...Object.keys(cb)])].sort((a, b) => diff(b) - diff(a) || (cb[b] || 0) + (ca[b] || 0) - (ca[a] || 0) - (cb[a] || 0)).slice(0, 6);
+  $("cmp-chart").innerHTML = keys.map(k => `<div class="cmp-row"><div>${esc(axis.names[k] || "라벨 없음")}</div><div>${[[ca, cmpA, "A"], [cb, cmpB, "B"]].map(([c, s, l]) => { const n = c[k] || 0, p = 100 * prop(c, k, s.ids.length); return `<div class="cmp-bar"><span>${l}</span><div class="cmp-track"><i style="width:${p}%;background:var(${l === "A" ? "--accent" : "--attn"})"></i></div><span>${p.toFixed(1)}% (${fmtN(n)})</span></div>`; }).join("")}</div></div>`).join("");
+  $("cmp-metrics").innerHTML = Object.entries(SCORES).map(([k, s]) => `<tr><td>${s.short}</td>${[cmpA, cmpB].map(x => { const vv = x.ids.map(i => F[k][i]).filter(Number.isFinite); return `<td>${vv.length ? s.fmt(median(vv)) : "—"}<small>n=${fmtN(vv.length)}</small></td>`; }).join("")}</tr>`).join("") +
+    `<tr><td>성공률</td>${[cmpA, cmpB].map(x => { let ok = 0, n = 0; for (const i of x.ids) if (E.succ[i] < 2) { n++; ok += E.succ[i]; } return `<td>${n ? (100 * ok / n).toFixed(0) + "%" : "—"}<small>n=${fmtN(n)}</small></td>`; }).join("")}</tr>` +
+    `<tr><td>수집 장소 수</td>${[cmpA, cmpB].map(x => `<td>${fmtN(new Set(x.ids.map(i => E.site[i])).size)}곳</td>`).join("")}</tr>`;
+  cmpEvidence();
+}
+function cmpEvidence() {
+  if (!cmpA || !cmpB) return;
+  const ids = cmpParts()[$("cmp-evidence-mode").value || "onlyA"], size = 10;
+  cmpPage = Math.max(0, Math.min(cmpPage, Math.max(0, Math.ceil(ids.length / size) - 1)));
+  const shown = ids.slice(cmpPage * size, (cmpPage + 1) * size);
+  $("cmp-evidence-count").textContent = ids.length ? `${fmtN(ids.length)}개 중 ${cmpPage * size + 1}–${cmpPage * size + shown.length}번째` : "이 영역에 해당하는 시연이 없어요.";
+  $("cmp-prev").disabled = cmpPage === 0; $("cmp-next").disabled = (cmpPage + 1) * size >= ids.length;
+  $("cmp-evidence-list").innerHTML = shown.map(i => `<div class="cmp-item"><div><b>#${i}</b>${hasVid(i) ? ' <span class="vid-badge">▶ 영상</span>' : ""} ${esc(D.instr[E.ins[i]] || "(지시문 없음)")}</div><p class="note">환경: ${esc(AX.site.names[E.site[i]] || "라벨 없음")} · ${Object.entries(SCORES).map(([k, s]) => `${s.short} ${Number.isFinite(F[k][i]) ? s.fmt(F[k][i]) : "값 없음"}`).join(" · ")}</p><div class="toolbar"><button type="button" class="btn" data-ep="${i}">상세 보기</button></div></div>`).join("");
+  $("cmp-evidence-list").querySelectorAll("[data-ep]").forEach(b => b.addEventListener("click", () => openEpisode(+b.dataset.ep)));
+}
+function cmpInit() {
+  $("cmp-save-a").addEventListener("click", () => cmpSave("A")); $("cmp-save-b").addEventListener("click", () => cmpSave("B"));
+  $("cmp-axis").addEventListener("change", e => { cmpAxis = e.target.value; cmpDraw(); });
+  $("cmp-basis").addEventListener("change", cmpControls);
+  $("cmp-evidence-mode").addEventListener("change", () => { cmpPage = 0; cmpEvidence(); });
+  $("cmp-prev").addEventListener("click", () => { cmpPage--; cmpEvidence(); }); $("cmp-next").addEventListener("click", () => { cmpPage++; cmpEvidence(); });
+}
+
 // ------------------------------------------------------------------ render
+function currentMask() {
+  const base = baseMask(new Set()); cluster(base);
+  const m = base.slice();
+  if (S.f.group !== null && CL.groups[S.f.group]) for (let i = 0; i < N; i++) if (m[i]) { const j = frameOf[i]; if (j < 0 || CL.gOf[j] !== S.f.group) m[i] = 0; }
+  return m;
+}
+function chooseFam(base) {
+  if (S.a.fam !== "auto") return Math.min(+S.a.fam, FAMS.length - 1);
+  const c = FAMS.map(() => 0); for (let j = 0; j < NF; j++) if (base[FR.eid[j]]) c[FR.fam[j]]++;
+  let best = 0; for (let f = 1; f < c.length; f++) if (c[f] > c[best]) best = f;
+  return best;
+}
 let rafId = 0;
 function scheduleRender() { if (rafId) return; rafId = requestAnimationFrame(() => { rafId = 0; render(); }); }
 function render() {
   const base = baseMask(new Set());
+  const af = chooseFam(base);
+  if (af !== AF) { AF = af; frameOf = FOF[AF]; S.f.group = null; S.sel = -1; }
+  $("a-fam").value = S.a.fam;
   cluster(base);
   if (S.f.group !== null && !CL.groups[S.f.group]) S.f.group = null;
-  const mask = base.slice();
-  if (S.f.group !== null) for (let i = 0; i < N; i++) if (mask[i]) { const j = frameOf[i]; if (j < 0 || CL.gOf[j] !== S.f.group) mask[i] = 0; }
-  if (S.sel >= 0 && !mask[FR.eid[S.sel]]) S.sel = -1;
-  const n = renderSetbar(mask, base);
+  const m = base.slice();
+  if (S.f.group !== null) for (let i = 0; i < N; i++) if (m[i]) { const j = frameOf[i]; if (j < 0 || CL.gOf[j] !== S.f.group) m[i] = 0; }
+  if (S.sel >= 0 && (FR.fam[S.sel] !== AF || !m[FR.eid[S.sel]])) S.sel = -1;
+  const keep = keepMasks();
+  const fm = new Uint8Array(N), pc = new Uint8Array(N);
+  let n = 0, nf = 0, np = 0;
+  for (let i = 0; i < N; i++) if (m[i]) { n++; if (keep.all[i]) { fm[i] = 1; nf++; } if (keep.q[i]) { pc[i] = 1; np++; } }
+  const mask = { m, n }, final = { m: fm, n: nf }, preCam = { m: pc, n: np };
+  LAST.mask = mask; LAST.final = final; LAST.preCam = preCam;
+  renderSetbar(mask, final);
   renderMatrix();
-  const res = renderImpact(mask, n);
-  renderBarcode(mask, res);
-  renderBundle(mask);
+  const res = renderImpact(mask);
+  renderCamera(preCam);
+  computeOutliers(final);
+  renderBarcode(mask, final, res);
+  renderBundle(final);
   renderDetail();
+  renderExport(final);
+  cmpControls();
 }
 function initFoot() {
   const p = D.meta.params;
   $("n-total").textContent = fmtN(N);
-  $("foot").innerHTML = `<p>데이터: ${esc(D.meta.dataset)} (영상 제외) · episode ${fmtN(N)}개 · 서로 다른 지시문 ${fmtN(D.meta.instructions)}개 · barcode·궤적은 지시문에 'drawer'가 들어간 ${fmtN(NF)}개 · 만든 날 ${esc(D.meta.generated)}</p>` +
+  $("foot").innerHTML = `<p>데이터: ${esc(D.meta.dataset)} · episode ${fmtN(N)}개 · 서로 다른 지시문 ${fmtN(D.meta.instructions)}개 · barcode·궤적: ${FAMS.map(f => `${esc(f.label)} ${fmtN(f.n)}개 (${esc(f.desc)})`).join(", ")} · 외부 카메라 자세: 전체 episode (서로 다른 카메라 ${fmtN(D.meta.cameras || 0)}대) · 데모 영상: ${fmtN(VID.eids.length)}개 시연 (외부 카메라 1·2, 손목 카메라) · 만든 날 ${esc(D.meta.generated)}</p>` +
     `<p>정지: 속도 ${p.v_idle} m/s 미만이 ${p.min_idle_s}초 이상. 대기: 시작 위치에서 2 cm 벗어나기 전이나 마지막 위치 2 cm 안으로 들어온 뒤의 정지. gripper 닫힘: ${p.close_on} 위로 올라가면 닫힘, ${p.close_off} 아래로 내려가면 열림. 경로 효율: 시작·잡기·놓기·끝 지점 사이 직선 거리 ÷ 실제 경로 길이.</p>` +
+    `<p>조건 조합 필터의 규칙은 추가할 때의 기준값으로 고정돼요 (예: '경로 효율 하위 30%'는 그때의 경계값 이하를 지움). 점수가 없는 시연은 지우지 않아요. 카메라 시점 필터는 외부 카메라 위치(3차원 거리)와 광축 방향(각도)으로 판단해요.</p>` +
     `<p>장소 이름 중 주소처럼 보이는 ${D.meta.masked_sites}곳은 '비공개 장소 n'으로 바꿨어요. 장소 이름은 원본 그대로라 같은 곳이 다르게 적힌 경우도 있어요 (예: 대소문자 차이).</p>` +
-    `<p>출처: <a href="https://arxiv.org/abs/2403.12945" target="_blank" rel="noopener">DROID</a> (Khazatsky et al., RSS 2024), CC BY 4.0. 이 페이지의 지시문·지표·상태 구간·궤적은 원본을 DROIDScope 팀이 가공한 값이에요. 코드: <a href="https://github.com/GeunYoung-Heo/DROIDScope" target="_blank" rel="noopener">github.com/GeunYoung-Heo/DROIDScope</a></p>`;
+    `<p>출처: <a href="https://arxiv.org/abs/2403.12945" target="_blank" rel="noopener">DROID</a> (Khazatsky et al., RSS 2024), CC BY 4.0. 이 페이지의 지시문·지표·상태 구간·궤적·영상 클립은 원본을 DROIDScope 팀이 가공한 값이에요. 코드: <a href="https://github.com/GeunYoung-Heo/DROIDScope" target="_blank" rel="noopener">github.com/GeunYoung-Heo/DROIDScope</a></p>`;
 }
-initControls(); initFoot(); render();
+// 단계 내비: 지금 보이는 패널 표시
+function initStepNav() {
+  const links = [...document.querySelectorAll("#stepnav a")];
+  const io = new IntersectionObserver(ents => {
+    for (const en of ents) if (en.isIntersecting) links.forEach(a => a.setAttribute("aria-current", String(a.dataset.step === en.target.id)));
+  }, { rootMargin: "-130px 0px -55% 0px" });
+  links.forEach(a => { const s = $(a.dataset.step); if (s) io.observe(s); });
+  const xio = new IntersectionObserver(ents => { for (const en of ents) { xVisible = en.isIntersecting; if (xVisible) renderExportText(); } });
+  xio.observe($("export"));
+}
+initControls(); initFoot(); render(); initStepNav();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => scheduleRender());   // 캔버스 글자도 새 서체로 다시 그림
 let lastW = document.querySelector(".wrap").clientWidth, rt = null;
 const ro = new ResizeObserver(() => { const w = document.querySelector(".wrap").clientWidth; if (Math.abs(w - lastW) < 4) return; lastW = w; clearTimeout(rt); rt = setTimeout(scheduleRender, 120); });
 ro.observe(document.querySelector(".wrap"));
 const mq = window.matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", scheduleRender);
 new MutationObserver(scheduleRender).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+window.__droidscope = { S, render, openEpisode, LAST, keepMasks, CL: () => CL, AF: () => AF, BC: () => BC };
 })();
 </script>
