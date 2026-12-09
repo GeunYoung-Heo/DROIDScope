@@ -16,6 +16,7 @@
   --heat-lo: #eef0fd; --heat-hi: #2b33a6; --warn-lo: #fdeef3; --warn-hi: #a3174a;
   --traj: 76,86,214; --hl: #d6336c;
   --tip-bg: #0f172a; --tip-ink: #f1f5f9; --tip-ink-2: #9aa4b5;
+  --emb-c1: #2a78d6; --emb-c2: #eb6834; --emb-c3: #1baf7a; --emb-miss: #0f7a52; --emb-false: #5040c0;
   --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
   --shadow-2: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
@@ -30,6 +31,7 @@
     --heat-lo: #1b2140; --heat-hi: #9aa3ff; --warn-lo: #2a1820; --warn-hi: #f27fa5;
     --traj: 115,124,240; --hl: #e05082;
     --tip-bg: #e8ebf2; --tip-ink: #0f172a; --tip-ink-2: #475467;
+    --emb-c1: #3987e5; --emb-c2: #d95926; --emb-c3: #199e70; --emb-miss: #3fd09a; --emb-false: #a99ff0;
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
@@ -42,6 +44,7 @@
   --heat-lo: #1b2140; --heat-hi: #9aa3ff; --warn-lo: #2a1820; --warn-hi: #f27fa5;
   --traj: 115,124,240; --hl: #e05082;
   --tip-bg: #e8ebf2; --tip-ink: #0f172a; --tip-ink-2: #475467;
+  --emb-c1: #3987e5; --emb-c2: #d95926; --emb-c3: #199e70; --emb-miss: #3fd09a; --emb-false: #a99ff0;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
@@ -367,6 +370,49 @@ dialog.ep::backdrop { background: rgba(15, 23, 42, 0.5); -webkit-backdrop-filter
 .ep-plots canvas { border-radius: 8px; }
 
 footer.foot { padding-top: 6px; border-top: 1px solid var(--line); }
+
+/* 시연 지도 (108차원 궤적 → 2차원 투영) · 비슷한 시연 */
+.grid-emb { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .grid-emb { grid-template-columns: minmax(0, 1fr); } }
+.emb-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.emb-map { position: relative; min-width: 0; }
+.emb-map canvas { display: block; border-radius: 12px; }
+.emb-map canvas.base { background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--line); }
+.emb-map canvas.ov { position: absolute; left: 0; top: 0; cursor: crosshair; touch-action: pan-y; }
+.emb-hint { position: absolute; left: 10px; bottom: 10px; font-size: 11.5px; color: var(--ink-2); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; pointer-events: none; box-shadow: var(--shadow-1); }
+.emb-hint .h-touch { display: none; }
+@media (hover: none), (max-width: 560px) { .emb-hint .h-mouse { display: none; } .emb-hint .h-touch { display: inline; } }
+.emb-tagline { position: absolute; left: 10px; top: 10px; font-size: 11.5px; color: var(--ink-2); font-family: var(--font-mono); pointer-events: none; }
+.emb-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.emb-box { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.emb-box h3 { font-size: 14px; }
+.emb-box .toolbar { gap: 6px 10px; }
+.nn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.nn-list li { border-top: 1px solid var(--line); }
+.nn-list li:first-child { border-top: 0; }
+.nn-row { width: 100%; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 5px 4px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; border-radius: 6px; }
+.nn-row:hover, .nn-row:focus-visible { background: var(--panel); }
+.nn-row .rk { font-family: var(--font-mono); color: var(--ink-3); font-size: 11.5px; }
+.nn-row .ep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nn-row .ep small { color: var(--ink-3); }
+.nn-row .dv { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); white-space: nowrap; text-align: right; }
+.nn-row .dv small { display: block; font-family: var(--font-sans); font-size: 11px; color: var(--ink-3); }
+.nn-row .dv small.miss { color: var(--emb-miss); font-weight: 600; }
+.nn-row .tg { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.pill { font-size: 11px; line-height: 1.5; border-radius: 999px; padding: 0 7px; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; }
+.pill.miss { border-color: var(--emb-miss); color: var(--emb-miss); }
+.pill.drop { border-color: var(--attn); color: var(--attn); }
+.pill.out { border-style: dashed; color: var(--ink-3); }
+.rel-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rel-table th, .rel-table td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+.rel-table th:first-child, .rel-table td:first-child { text-align: left; color: var(--ink-2); font-weight: 500; }
+.rel-table th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.rel-table td { font-family: var(--font-mono); }
+.rel-table td:first-child { font-family: var(--font-sans); }
+.rel-table .cur { color: var(--ink); font-weight: 650; background: var(--panel); }
+.rel-table small { display: block; font-family: var(--font-sans); font-size: 11px; color: var(--ink-3); font-weight: 400; }
+.rel-use { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.ramp-sw { display: inline-block; width: 96px; height: 10px; border-radius: 3px; vertical-align: -1px; margin: 0 6px; }
 </style>
 
 <div class="wrap">
@@ -384,7 +430,7 @@ footer.foot { padding-top: 6px; border-top: 1px solid var(--line); }
       <a href="#coverage" data-step="coverage"><b>1</b>찾기</a><span class="sep">→</span>
       <a href="#impact" data-step="impact"><b>2</b>거르기 · 품질</a><span class="sep">→</span>
       <a href="#camera" data-step="camera"><b>3</b>거르기 · 시점</a><span class="sep">→</span>
-      <a href="#episodes" data-step="episodes"><b>4</b>확인하기</a><span class="sep">→</span>
+      <a href="#embed" data-step="embed" data-alt="episodes"><b>4</b>확인하기</a><span class="sep">→</span>
       <a href="#export" data-step="export"><b>5</b>내보내기</a>
       <a href="#comparison" data-step="comparison" style="margin-left:8px"><b>A/B</b>두 집합 비교</a>
     </nav>
@@ -478,9 +524,33 @@ footer.foot { padding-top: 6px; border-top: 1px solid var(--line); }
     <p class="note" id="cam-note"></p>
   </section>
 
+  <section class="panel" id="embed">
+    <div class="panel-head">
+      <span class="step">STEP 4</span><h2>확인하기 ① · 시연 지도</h2><span class="tag">T3 · T4 · T5</span>
+      <p>점 하나가 시연 하나예요. 잡는 지점에 맞춘 접근 경로와 잡은 뒤 경로(36점 × x·y·z = 108차원)가 비슷할수록 가깝게 놓았어요. 드래그해 올가미로 묶으면 그 시연들이 탐색 집합이 되고, 점을 누르면 108차원에서 가장 비슷한 시연 10개가 오른쪽에 나와요. 색을 필터 결과로 바꾸면 점수 하나가 비슷한 방식의 시연 덩어리를 통째로 지우는지 보여요.</p>
+    </div>
+    <div class="grid-emb">
+      <div class="emb-main">
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="투영 방법" id="emb-proj"><button type="button" data-v="tsne">t-SNE · 이웃 구조</button><button type="button" data-v="pca">PCA · 전체 거리</button></div>
+          <span class="ctl"><label for="emb-color">색</label><select id="emb-color"></select></span>
+          <span class="ctl"><label for="emb-fam">궤적 종류</label><select id="emb-fam"></select></span>
+        </div>
+        <div class="legend" id="emb-legend"></div>
+        <div class="emb-map" id="emb-map"><canvas class="base" id="emb-cv"></canvas><canvas class="ov" id="emb-ov" aria-label="시연 지도: 드래그로 올가미 선택, 클릭으로 비슷한 시연 보기"></canvas><span class="emb-tagline" id="emb-tagline"></span><div class="emb-hint" id="emb-hint"><span class="h-mouse">드래그 = 올가미로 고르기 · 클릭 = 비슷한 시연 · 두 번 클릭 = 상세·영상</span><span class="h-touch">탭 = 비슷한 시연 (올가미는 마우스로)</span></div></div>
+        <p class="summary" id="emb-summary"></p>
+      </div>
+      <div class="emb-side">
+        <div class="emb-box" id="emb-nn"></div>
+        <div class="emb-box" id="emb-rel"></div>
+      </div>
+    </div>
+    <p class="note" id="emb-note"></p>
+  </section>
+
   <section class="panel" id="episodes">
     <div class="panel-head">
-      <span class="step">STEP 4</span><h2>확인하기 · 시연의 시간 구조와 궤적</h2><span class="tag">T3 · T4</span>
+      <span class="step">STEP 4</span><h2>확인하기 ② · 시연의 시간 구조와 궤적</h2><span class="tag">T3 · T4</span>
       <p>한 줄이 시연 하나예요. 정렬과 묶기를 바꿔 보고, 줄이나 궤적 위에 올리면 서로 강조돼요. 누르면 지시문·지표와 함께 영상(▶ 표시된 시연)을 팝업으로 확인해요. 궤적은 '잡는 지점 기준'(어떻게 접근하나)과 '로봇 기준'(작업 공간의 어디를 쓰나, 특이한 위치는 주황) 좌표계로 바꿔 볼 수 있어요.</p>
     </div>
     <div class="grid-ab">
@@ -635,6 +705,25 @@ const VID = (() => {
 })();
 const hasVid = e => VID.idx[e] >= 0;
 
+// 시연 지도: 궤적 종류별 2차원 투영 (make_embedding.py). 점 k ↔ frame 번호 F.j[k]
+const EMB = (() => {
+  if (!D.emb || !D.emb.fams) return null;
+  const fams = FAMS.map(() => null);
+  for (const f of D.emb.fams) {
+    if (!(f.fam < FAMS.length)) continue;
+    const j = dec(f.j, Int32Array), n = j.length, idx = new Int32Array(NF).fill(-1);
+    for (let k = 0; k < n; k++) idx[j[k]] = k;
+    const P = {};
+    for (const p of ["tsne", "pca"]) {
+      const q = dec(f[p], Int16Array), xy = new Float32Array(n * 2);
+      for (let k = 0; k < n * 2; k++) xy[k] = q[k] / 32000;
+      P[p] = { xy, fs: dec(f["fs_" + p], Uint8Array), ms: dec(f["ms_" + p], Uint8Array), ov: dec(f["ov_" + p], Uint8Array), sc: f.score[p] || {} };
+    }
+    fams[f.fam] = { n, j, idx, P };
+  }
+  return { fams, k: D.emb.k || 10, params: D.emb.params || {}, dims: D.emb.dims || (NAP + NAF) * 3 };
+})();
+
 const AX = {
   obj: { label: "물체", codes: E.obj, names: D.objects, other: "그 밖의 물체" },
   verb: { label: "작업 (동사)", codes: E.verb, names: D.verbs, other: "그 밖의 동사" },
@@ -682,13 +771,14 @@ const WORK = [0.5, 0, 0.05];                         // 목표 카메라를 처�
 
 // ------------------------------------------------------------------ state
 const S = {
-  f: { verb: null, obj: null, site: null, succ: "all", q: "", demo: false, group: null },
+  f: { verb: null, obj: null, site: null, succ: "all", q: "", demo: false, group: null, map: null },   // map: 시연 지도 올가미 { m, n, fam, label }
   mx: { row: "obj", col: "verb", color: "count", top: 20, noinstr: false, view: "after" },
   c: { score: "eff", frac: 0.3, scope: "set", group: "approach", mode: "rule" },
   rules: [], fon: true, excl: new Set(),       // excl: 상세 팝업에서 '이 데이터 제거'로 뺀 episode
   cam: { on: false, target: null, dist: 0.25, ang: 25, which: "any" },
   a: { sort: "idle", desc: true, group: "none", align: "rec", rows: 300, rowH: "auto", fam: "auto", vid: false },
   b: { view: "side", k: 3, frame: "aligned" },      // frame: aligned = 잡는 지점 기준, robot = 로봇 base 기준
+  e: { proj: "tsne", color: "approach", scope: "all" },   // 시연 지도: 투영, 색, '비슷한 시연'을 찾는 범위
   hover: -1, sel: -1,
 };
 
@@ -732,7 +822,9 @@ function qMask() {
 function baseMask(except) {                     // 접근 방식 필터를 뺀 탐색 집합
   const m = new Uint8Array(N), qm = qMask(), f = S.f;
   const useV = f.verb !== null && !except.has("verb"), useO = f.obj !== null && !except.has("obj"), useS = f.site !== null && !except.has("site");
+  const mp = f.map && !except.has("map") ? f.map.m : null;
   for (let i = 0; i < N; i++) {
+    if (mp && !mp[i]) continue;
     if (useV && E.verb[i] !== f.verb) continue;
     if (useO && E.obj[i] !== f.obj) continue;
     if (useS && E.site[i] !== f.site) continue;
@@ -952,7 +1044,7 @@ function initControls() {
   onSel("a-align", v => S.a.align = v);
   onSel("a-rows", v => S.a.rows = +v);
   onSel("a-rowh", v => S.a.rowH = v);
-  onSel("a-fam", v => { S.a.fam = v; S.f.group = null; S.sel = -1; });
+  onSel("a-fam", v => { S.a.fam = v; S.f.group = null; S.f.map = null; S.sel = -1; });
   $("a-vid").addEventListener("change", e => { S.a.vid = e.target.checked; render(); });
   onSel("b-view", v => S.b.view = v);
   onSel("b-frame", v => S.b.frame = v);
@@ -962,7 +1054,7 @@ function initControls() {
   $("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { S.f.q = e.target.value; S.f.group = null; render(); }, 220); });
   $("succ-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.f.succ = b.dataset.v; S.f.group = null; render(); });
   $("demo-btn").addEventListener("click", () => { S.f.demo = !S.f.demo; if (S.f.demo) { S.f.verb = S.f.obj = S.f.site = null; S.f.succ = "all"; S.f.q = ""; $("q").value = ""; } S.f.group = null; render(); });
-  $("reset-btn").addEventListener("click", () => { Object.assign(S.f, { verb: null, obj: null, site: null, succ: "all", q: "", demo: false, group: null }); $("q").value = ""; S.sel = -1; render(); });
+  $("reset-btn").addEventListener("click", () => { Object.assign(S.f, { verb: null, obj: null, site: null, succ: "all", q: "", demo: false, group: null, map: null }); $("q").value = ""; S.sel = -1; render(); });
   $("fon-btn").addEventListener("click", () => { S.fon = !S.fon; render(); });
   // 조건 조합 필터
   $("r-add-preview").addEventListener("click", () => {
@@ -1000,6 +1092,7 @@ function initControls() {
     $("x-note").textContent = "파일로 저장했어요.";
   });
   initCameraControls();
+  initEmbedControls();
   cmpInit();
 }
 
@@ -1011,6 +1104,7 @@ function conditionParts() {
   if (f.q) p.push("검색: " + f.q);
   if (f.demo) p.push("발표 데모 집합 (서랍 열기)");
   if (f.group !== null && CL.groups[f.group]) p.push("접근 방식: " + CL.groups[f.group].name);
+  if (f.map) p.push(`지도 선택 ${f.map.n}개 (${f.map.label})`);
   return p;
 }
 function filterParts() {
@@ -1030,6 +1124,7 @@ function renderSetbar(mask, final) {
   if (S.f.site !== null) add(chips, "환경", AX.site.names[S.f.site], () => { S.f.site = null; S.f.group = null; });
   if (S.f.demo) add(chips, "집합", "발표 데모 (서랍 열기)", () => { S.f.demo = false; S.f.group = null; });
   if (S.f.group !== null && CL.groups[S.f.group]) add(chips, "접근 방식", CL.groups[S.f.group].name, () => { S.f.group = null; });
+  if (S.f.map) add(chips, "지도 선택", `${fmtN(S.f.map.n)}개 · ${S.f.map.label}`, () => { S.f.map = null; S.f.group = null; });
   if (!chips.children.length) { const c = document.createElement("span"); c.className = "chip empty"; c.textContent = "조건 없음 · 전체"; chips.appendChild(c); }
   const fc = $("fchips"); fc.innerHTML = "";
   const off = !S.fon ? "flt off" : "flt";
@@ -1778,6 +1873,384 @@ function drawBundleHover() {
       if (FR.aft) { ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); for (let p = 0; p < NAF; p++) { const q = b.B(j, p), X = b.tx(q[0]), Y = b.ty(q[1]); p ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); ctx.setLineDash([]); }
     }
   }
+  drawEmbedMarks();                                       // 시연 지도도 같은 강조를 따라감
+}
+
+// ------------------------------------------------------------------ STEP 4 ①. 시연 지도 (108차원 궤적 → 2차원) · 비슷한 시연
+// 지도는 local 구조(t-SNE)와 global 구조(PCA)를 바꿔 보며 읽고, 점별 왜곡과 '비슷한 시연'은 원래 고차원 거리로 확인한다.
+const EMB_COLORS = {
+  approach: "접근 방식 (아래 k-means 군집)",
+  preview: "2단계 미리보기 규칙으로 지워질 시연",
+  applied: "적용한 필터로 지워진 시연",
+  miss: "투영 왜곡 · Missing neighbor",
+  false: "투영 왜곡 · False neighbor",
+};
+const PROJ_LABEL = { tsne: "t-SNE", pca: "PCA" };
+const SEV_CAP = 0.15;                                     // 점별 왜곡 색의 상한 (1 − t_i 또는 1 − c_i)
+let EM = { cv: null, ov: null, W: 0, H: 0, fam: -1, proj: "", X: null, Y: null, nOut: 0, posKey: "", anim: 0, drag: null, nn: null, nnKey: "", rid: 0,
+  inSet: null, groups: [], labels: [], hot: [], r: 2 };
+const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function embFam() { return EMB ? EMB.fams[AF] : null; }
+function embPositions(EF, proj, W, H) {                  // 데이터 좌표 → 화면 (가로·세로 같은 축척, 바깥 0.3%는 가장자리에 붙임)
+  const xy = EF.P[proj].xy, n = EF.n, xs = new Float32Array(n), ys = new Float32Array(n);
+  for (let k = 0; k < n; k++) { xs[k] = xy[k * 2]; ys[k] = xy[k * 2 + 1]; }
+  const sx = Array.from(xs).sort((a, b) => a - b), sy = Array.from(ys).sort((a, b) => a - b);
+  let x0 = quantile(sx, 0.003), x1 = quantile(sx, 0.997), y0 = quantile(sy, 0.003), y1 = quantile(sy, 0.997);
+  const px = (x1 - x0) * 0.04 || 0.1, py = (y1 - y0) * 0.04 || 0.1; x0 -= px; x1 += px; y0 -= py; y1 += py;
+  const pad = 12, s = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
+  const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+  const X = new Float32Array(n), Y = new Float32Array(n); let nOut = 0;
+  for (let k = 0; k < n; k++) {
+    let x = ox + (xs[k] - x0) * s, y = H - (oy + (ys[k] - y0) * s);
+    if (x < 5 || x > W - 5 || y < 5 || y > H - 5) { nOut++; x = Math.max(5, Math.min(W - 5, x)); y = Math.max(5, Math.min(H - 5, y)); }
+    X[k] = x; Y[k] = y;
+  }
+  return { X, Y, nOut };
+}
+function sevBin(v) { const t = Math.min(1, v / SEV_CAP); return t < 0.08 ? 0 : 1 + Math.min(4, Math.floor((t - 0.08) / 0.92 * 5)); }
+function renderEmbed(mask, final, res) {
+  EM.rid++;
+  const has = !!EMB, EF = embFam();
+  $("emb-map").hidden = !EF; $("emb-nn").hidden = !EF; $("emb-rel").hidden = !EF; $("emb-legend").hidden = !EF;
+  for (const b of $("emb-proj").querySelectorAll("button")) b.disabled = !EF;
+  $("emb-color").disabled = !EF;
+  if (!EF) {
+    $("emb-summary").innerHTML = has ? `'${esc(famLabel(AF))}' 궤적은 지도 데이터가 없어요.` : `지도 데이터가 없어요. <span class="mono">code/make_embedding.py</span>를 실행한 뒤 <span class="mono">web/build_web.py</span>로 다시 만들면 생겨요.`;
+    $("emb-note").textContent = ""; return;
+  }
+  for (const b of $("emb-proj").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === S.e.proj));
+  $("emb-color").value = S.e.color;
+  const box = $("emb-map");
+  const W = Math.max(280, Math.floor(box.clientWidth)), H = Math.round(Math.min(620, Math.max(300, W * (W < 560 ? 0.92 : 0.74))));
+  if (!EM.cv) { EM.cv = $("emb-cv"); EM.ov = $("emb-ov"); bindEmbedPointer(); }
+  const posKey = [AF, S.e.proj, W, H].join(":");
+  let fromX = null, fromY = null;
+  if (posKey !== EM.posKey) {
+    if (EM.X && EM.fam === AF && EM.proj !== S.e.proj && EM.W === W && EM.H === H && !reduceMotion()) { fromX = EM.X; fromY = EM.Y; }
+    const pos = embPositions(EF, S.e.proj, W, H);
+    Object.assign(EM, { X: pos.X, Y: pos.Y, nOut: pos.nOut, posKey, fam: AF, proj: S.e.proj, W, H });
+  }
+  // 점마다 그룹 (그리는 순서 = 그룹 순서)
+  const mode = S.e.color, act = filtersActive(), keep = keepMasks().all, P = EF.P[S.e.proj], n = EF.n;
+  const sc = F[S.c.score], ink3 = css("--ink-3");
+  const groups = [{ key: "out", fill: rgba(ink3, 0.2), dr: -0.3 }, { key: "ghost", fill: rgba(ink3, 0.45), dr: -0.2 }];
+  const cat = ["--emb-c1", "--emb-c2", "--emb-c3"].map(css);
+  if (mode === "approach") {
+    CL.groups.forEach((g, gi) => groups.push({ key: "g" + gi, label: g.name, fill: gi < 3 ? cat[gi] : css("--ink-2"), folded: gi >= 3, dr: 0, gi }));
+    groups.push({ key: "none", label: "군집 없음", fill: css("--ink-2"), dr: 0 });
+  } else if (mode === "preview" || mode === "applied") {
+    groups.push({ key: "kept", label: "남음", fill: rgba(css("--accent"), 0.5), dr: 0 }, { key: "drop", label: "지워짐", fill: css("--attn"), dr: 0.3 });
+    if (mode === "preview") groups.push({ key: "noscore", label: "점수 없음", fill: rgba(css("--ink-2"), 0.55), dr: 0 });
+  } else {
+    const hue = css(mode === "miss" ? "--emb-miss" : "--emb-false"), lo = css("--line-2");
+    for (let b = 0; b < 6; b++) groups.push({ key: "s" + b, fill: b === 0 ? rgba(ink3, 0.4) : mix(lo, hue, 0.3 + 0.7 * (b - 1) / 4), dr: b >= 3 ? 0.4 : 0, bin: b });
+  }
+  const gIdx = Object.fromEntries(groups.map((g, i) => [g.key, i]));
+  const gid = new Uint8Array(n), inSet = new Uint8Array(n);
+  let nIn = 0, nDrop = 0, nScored = 0, nHigh = 0;
+  for (let k = 0; k < n; k++) {
+    const j = EF.j[k], e = FR.eid[j];
+    if (!mask.m[e]) continue;
+    inSet[k] = 1; nIn++;
+    let g;
+    if (mode === "approach") { if (act && !keep[e]) g = 1; else { const gi = CL.gOf[j]; g = gi >= 0 && gi < CL.groups.length ? 2 + gi : gIdx.none; } }
+    else if (mode === "preview") { if (Number.isNaN(sc[e])) g = gIdx.noscore; else { nScored++; if (res.drop[e]) { g = gIdx.drop; nDrop++; } else g = gIdx.kept; } }
+    else if (mode === "applied") { nScored++; if (!keep[e]) { g = gIdx.drop; nDrop++; } else g = gIdx.kept; }
+    else { const v = (mode === "miss" ? P.ms : P.fs)[k] / 1000; if (v >= 0.05) nHigh++; g = 2 + sevBin(v); }   // 왜곡은 필터와 상관없이 모든 점에 표시
+    gid[k] = g;
+  }
+  groups.forEach(g => g.idx = []);
+  for (let k = 0; k < n; k++) groups[gid[k]].idx.push(k);
+  EM.groups = groups; EM.inSet = inSet;
+  EM.r = nIn > 9000 ? 1.45 : nIn > 3500 ? 1.85 : nIn > 1200 ? 2.3 : 2.9;
+  // 이름표 (접근 방식): 군집마다 화면 위치의 중앙값, 겹치면 아래로 밀어냄
+  EM.labels = [];
+  if (mode === "approach") {
+    const mctx = EM.cv.getContext("2d"); mctx.font = `600 12px ${css("--font-sans")}`;
+    for (const g of groups) if (g.gi !== undefined && g.idx.length >= 8) {
+      const xs = g.idx.map(k => EM.X[k]).sort((a, b) => a - b), ys = g.idx.map(k => EM.Y[k]).sort((a, b) => a - b);
+      const text = `${g.label} · ${fmtN(g.idx.length)}`, w = mctx.measureText(text).width + 8;
+      const L = { text, x: quantile(xs, 0.5), y: quantile(ys, 0.5), w };
+      for (let t = 0; t < 8 && EM.labels.some(o => Math.abs(o.x - L.x) < (o.w + L.w) / 2 && Math.abs(o.y - L.y) < 16); t++) L.y += 16;
+      EM.labels.push(L);
+    }
+  }
+  // 지워지는 비율이 특히 높은 영역: 16 × 16 칸 중 점 15개 이상이고 삭제율이 max(45%, 전체 + 25%p) 이상인 칸, 이어진 칸끼리 묶음
+  EM.hot = []; EM.hotRegions = [];
+  let hotN = 0, hotD = 0;
+  if ((mode === "preview" || mode === "applied") && nDrop > 0 && nScored > 0) {
+    const G = 16, cw = EM.W / G, ch = EM.H / G, cn = new Int32Array(G * G), cd = new Int32Array(G * G), overall = nDrop / nScored, hot = new Uint8Array(G * G);
+    for (const g of [gIdx.kept, gIdx.drop]) for (const k of groups[g].idx) { const c = Math.min(G - 1, Math.floor(EM.Y[k] / ch)) * G + Math.min(G - 1, Math.floor(EM.X[k] / cw)); cn[c]++; if (g === gIdx.drop) cd[c]++; }
+    for (let c = 0; c < G * G; c++) if (cn[c] >= 15 && cd[c] / cn[c] >= Math.max(0.45, overall + 0.25)) { hot[c] = 1; hotN += cn[c]; hotD += cd[c]; EM.hot.push({ c, x: (c % G) * cw, y: Math.floor(c / G) * ch, w: cw, h: ch }); }
+    EM.hotGrid = { G, cw, ch, hot };
+    const seen = new Uint8Array(G * G);                    // 이어진 칸 묶기 (상하좌우)
+    for (let c0 = 0; c0 < G * G; c0++) {
+      if (!hot[c0] || seen[c0]) continue;
+      const st = [c0]; seen[c0] = 1; let rn = 0, rd = 0, minx = G, miny = G;
+      while (st.length) { const c = st.pop(), cx = c % G, cy = Math.floor(c / G); rn += cn[c]; rd += cd[c]; minx = Math.min(minx, cx); miny = Math.min(miny, cy);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, nc = ny * G + nx; if (nx >= 0 && ny >= 0 && nx < G && ny < G && hot[nc] && !seen[nc]) { seen[nc] = 1; st.push(nc); } } }
+      EM.hotRegions.push({ n: rn, d: rd, x: minx * cw, y: miny * ch });
+    }
+  }
+  EM.nnKey = "";
+  if (fromX) embAnimate(fromX, fromY); else { cancelAnimationFrame(EM.anim); EM.anim = 0; embFinishDraw(); }
+  // 범례·요약·신뢰도
+  const lg = $("emb-legend"); lg.innerHTML = "";
+  const sw = (fill, text) => lg.insertAdjacentHTML("beforeend", `<span><span class="sw" style="background:${fill}"></span>${esc(text)}</span>`);
+  if (mode === "approach") {
+    for (const g of groups.slice(2)) if (g.idx.length) sw(g.fill, `${g.label} ${fmtN(g.idx.length)}${g.folded ? " (회색은 이름표로 구분)" : ""}`);
+    if (act) sw(rgba(ink3, 0.45), "필터로 지워짐");
+  } else if (mode === "preview" || mode === "applied") {
+    for (const g of groups.slice(2)) if (g.idx.length) sw(g.fill, `${g.label} ${fmtN(g.idx.length)}`);
+    if (EM.hot.length) lg.insertAdjacentHTML("beforeend", `<span><span class="sw lost"></span>지워지는 비율이 높은 영역</span>`);
+  } else {
+    const ramp = groups.slice(3).map(g => g.fill).join(",");
+    lg.insertAdjacentHTML("beforeend", `<span>${mode === "miss" ? "원래 이웃이 흩어진 정도 (1 − C<sub>i</sub>)" : "가짜 이웃이 섞인 정도 (1 − T<sub>i</sub>)"}: 작음<span class="ramp-sw" style="background:linear-gradient(90deg,${groups[2].fill},${ramp})"></span>큼 (${SEV_CAP} 이상은 같은 색)</span>`);
+  }
+  if (groups[0].idx.length) sw(rgba(ink3, 0.2), "탐색 집합 밖");
+  const pctS = (a, b) => b ? `${(100 * a / b).toFixed(0)}%` : "-";
+  let sum = "";
+  if (mode === "approach") sum = `지도의 ${fmtN(n)}개 중 탐색 집합 <span class="num">${fmtN(nIn)}</span>개를 아래 궤적 패널의 접근 방식 군집(k = ${S.b.k}) 색으로 칠했어요. 같은 색이 한 덩어리로 모이면 군집이 지도 구조와 맞는 거예요. 한 색이 여러 섬으로 나뉘면 그 안에 다른 방식이 섞여 있을 수 있으니, 섬 하나를 올가미로 골라 아래 궤적을 확인해 보세요.`;
+  else if (mode === "preview" || mode === "applied") {
+    if (mode === "applied" && !act) sum = "아직 적용한 필터가 없어요. 2·3단계에서 필터를 추가하면 지워지는 시연이 지도에 표시돼요.";
+    else {
+      const what = mode === "preview" ? `2단계 미리보기 규칙(${SCORES[S.c.score].short} ${SCORES[S.c.score].lowBad ? "하위" : "상위"} ${Math.round(S.c.frac * 100)}%)이면` : "적용한 필터 조합으로";
+      sum = `${what} 지도 위 탐색 집합 <span class="num">${fmtN(nScored)}</span>개 중 <span class="num">${fmtN(nDrop)}</span>개(${pctS(nDrop, nScored)})가 지워져요.` +
+        (EM.hot.length ? ` <span class="hl">지워지는 비율이 특히 높은 영역 ${EM.hotRegions.length}곳</span>을 점선으로 표시했어요 (그 안의 ${fmtN(hotN)}개 중 ${pctS(hotD, hotN)}가 지워짐). 궤적 모양이 비슷한 시연 덩어리가 점수 때문에 통째로 빠진다는 뜻이니, 그 영역을 올가미로 골라 아래 궤적과 영상을 확인해 보세요.` : nDrop ? " 지워지는 시연이 특정 영역에 몰려 있지는 않아요." : "");
+      if (S.f.map && mode === "applied" && LAST.baseNoMap) {
+        let on = 0, od = 0; for (let k = 0; k < n; k++) { const e = FR.eid[EF.j[k]]; if (LAST.baseNoMap[e] && !S.f.map.m[e]) { on++; if (!keep[e]) od++; } }
+        sum += ` 올가미 안은 ${pctS(nDrop, nScored)}, 올가미 밖(같은 조건)은 ${pctS(od, on)}가 지워져요.`;
+      }
+    }
+  } else sum = `${mode === "miss" ? "원래 " + EMB.dims + "차원에서 가까운 이웃이 지도에서 흩어진 정도" : "지도에서 가까운 이웃이 원래 " + EMB.dims + "차원에서는 먼 정도"}예요. 진한 점 <span class="num">${fmtN(nHigh)}</span>개(${pctS(nHigh, nIn)}, 0.05 이상)는 지도에서 본 이웃 관계를 믿기 어려우니, 점을 눌러 원래 거리로 찾은 '비슷한 시연'으로 확인하세요.`;
+  $("emb-summary").innerHTML = sum;
+  const sp = EF.P.pca.sc;
+  $("emb-tagline").textContent = S.e.proj === "tsne" ? `t-SNE · ${famLabel(AF)} ${fmtN(n)}개 · ${EMB.dims}차원 → 2차원` : `PCA · PC1·PC2가 분산의 ${sp.evr ? (100 * (sp.evr[0] + sp.evr[1])).toFixed(0) : "-"}%`;
+  renderEmbRel(EF);
+  $("emb-note").textContent = `축에는 단위가 없어요. t-SNE ↔ PCA를 바꾸면 점이 움직이며 같은 시연이 어디로 가는지 보여 줘요. 잡는(접촉) 지점이 없는 시연 ${fmtN(famCount[AF] - n)}개는 경로를 맞출 수 없어 지도에서 빠졌어요.` + (EM.nOut ? ` 화면 밖 점 ${fmtN(EM.nOut)}개는 가장자리에 붙여 그렸어요.` : "");
+}
+function drawEmbBase(X, Y) {
+  const ctx = setupCanvas(EM.cv, EM.W, EM.H); ctx.clearRect(0, 0, EM.W, EM.H);
+  for (const G of EM.groups) {
+    if (!G.idx || !G.idx.length) continue;
+    const r = Math.max(0.8, EM.r + G.dr);
+    ctx.fillStyle = G.fill; ctx.beginPath();
+    for (const k of G.idx) { ctx.moveTo(X[k] + r, Y[k]); ctx.arc(X[k], Y[k], r, 0, 6.2832); }
+    ctx.fill();
+  }
+  return ctx;
+}
+function embFinishDraw() {
+  const ctx = drawEmbBase(EM.X, EM.Y);
+  if (EM.hot.length) {                                    // 칸을 옅게 칠하고, 바깥 테두리만 점선으로
+    const { G, cw, ch, hot } = EM.hotGrid, at = css("--attn");
+    ctx.fillStyle = rgba(at, 0.07); for (const h of EM.hot) ctx.fillRect(h.x, h.y, h.w, h.h);
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = at; ctx.lineWidth = 1.4; ctx.beginPath();
+    for (const h of EM.hot) {
+      const cx = h.c % G, cy = Math.floor(h.c / G), on = (x, y) => x >= 0 && y >= 0 && x < G && y < G && hot[y * G + x];
+      if (!on(cx, cy - 1)) { ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + cw, h.y); }
+      if (!on(cx, cy + 1)) { ctx.moveTo(h.x, h.y + ch); ctx.lineTo(h.x + cw, h.y + ch); }
+      if (!on(cx - 1, cy)) { ctx.moveTo(h.x, h.y); ctx.lineTo(h.x, h.y + ch); }
+      if (!on(cx + 1, cy)) { ctx.moveTo(h.x + cw, h.y); ctx.lineTo(h.x + cw, h.y + ch); }
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = `600 11px ${css("--font-sans")}`; ctx.lineJoin = "round";
+    for (const R of EM.hotRegions) { const t = `${Math.round(100 * R.d / R.n)}% 삭제`; ctx.strokeStyle = css("--bg-soft"); ctx.lineWidth = 3.5; ctx.strokeText(t, R.x + 4, R.y + 14); ctx.fillStyle = at; ctx.fillText(t, R.x + 4, R.y + 14); }
+  }
+  if (EM.labels.length) {
+    ctx.font = `600 12px ${css("--font-sans")}`; ctx.textAlign = "center"; ctx.lineJoin = "round";
+    for (const L of EM.labels) { ctx.strokeStyle = css("--bg-soft"); ctx.lineWidth = 4; ctx.strokeText(L.text, L.x, L.y); ctx.fillStyle = css("--ink"); ctx.fillText(L.text, L.x, L.y); }
+    ctx.textAlign = "start";
+  }
+  drawEmbedMarks();
+}
+function embAnimate(fromX, fromY) {                       // 두 투영 사이를 잇는 전환 (강의 L13: 두 상태 사이 animated transition)
+  cancelAnimationFrame(EM.anim);
+  const toX = EM.X, toY = EM.Y, n = toX.length, X = new Float32Array(n), Y = new Float32Array(n), t0 = performance.now(), dur = 700;
+  if (EM.ov) setupCanvas(EM.ov, EM.W, EM.H);
+  const step = now => {
+    const t = Math.min(1, (now - t0) / dur), u = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    for (let k = 0; k < n; k++) { X[k] = fromX[k] + (toX[k] - fromX[k]) * u; Y[k] = fromY[k] + (toY[k] - fromY[k]) * u; }
+    drawEmbBase(X, Y);
+    if (t < 1) EM.anim = requestAnimationFrame(step); else { EM.anim = 0; embFinishDraw(); }
+  };
+  EM.anim = requestAnimationFrame(step);
+}
+function embHit(mx, my) {                                // 화면 좌표 → 가장 가까운 점 (탐색 집합 안 먼저)
+  const EF = embFam(); if (!EF || !EM.X || EM.fam !== AF) return -1;
+  let best = -1, bd = 100;
+  for (let k = 0; k < EF.n; k++) { if (!EM.inSet[k]) continue; const dx = EM.X[k] - mx, dy = EM.Y[k] - my, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k; } }
+  if (best < 0) { bd = 36; for (let k = 0; k < EF.n; k++) { if (EM.inSet[k]) continue; const dx = EM.X[k] - mx, dy = EM.Y[k] - my, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k; } } }
+  return best;
+}
+function embTip(EF, k) {
+  const j = EF.j[k], P = EF.P[S.e.proj], f3 = v => v >= 255 ? "≥0.255" : (v / 1000).toFixed(3);
+  return episodeTip(j).replace(/<div class="ex">[^<]*<\/div>$/, "") + row("투영 왜곡 False / Missing", `${f3(P.fs[k])} / ${f3(P.ms[k])}`) +
+    `<div class="ex">클릭 = 비슷한 시연 · 두 번 클릭 = 상세${hasVid(FR.eid[j]) ? "·영상" : ""}</div>`;
+}
+function embSelect(j) { S.sel = j; renderDetail(); drawBarcodeMarks(); drawBundleHover(); scrollBarcodeTo(j); }
+function pointInPoly(x, y, poly) { let c = false; for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) { const [xa, ya] = poly[a], [xb, yb] = poly[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c = !c; } return c; }
+function embLassoDone(poly) {
+  const EF = embFam(), elig = LAST.baseNoMap; if (!EF || !elig) return;
+  const m = new Uint8Array(N); let n = 0;
+  for (let k = 0; k < EF.n; k++) { const e = FR.eid[EF.j[k]]; if (elig[e] && !m[e] && pointInPoly(EM.X[k], EM.Y[k], poly)) { m[e] = 1; n++; } }
+  if (!n) { drawEmbedMarks(); return; }
+  S.f.map = { m, n, fam: AF, label: `${PROJ_LABEL[S.e.proj]} 올가미` }; S.f.group = null; S.hover = -1; hideTip(); render();
+}
+function bindEmbedPointer() {
+  const ov = EM.ov, pos = ev => { const r = ov.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  let down = null;
+  ov.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 || EM.anim) return;
+    down = { p: pos(ev), moved: false };
+    if (ev.pointerType !== "touch") { EM.drag = { pts: [down.p] }; ov.setPointerCapture(ev.pointerId); }
+  });
+  ov.addEventListener("pointermove", ev => {
+    const p = pos(ev);
+    if (down && EM.drag) {
+      const last = EM.drag.pts[EM.drag.pts.length - 1];
+      if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 3) {
+        EM.drag.pts.push(p);
+        if (!down.moved && Math.hypot(p[0] - down.p[0], p[1] - down.p[1]) > 6) { down.moved = true; hideTip(); if (S.hover >= 0) { S.hover = -1; drawBarcodeMarks(); drawBundleHover(); } }
+        if (down.moved) drawEmbedMarks();
+      }
+      return;
+    }
+    if (EM.anim) return;
+    const EF = embFam(), k = embHit(p[0], p[1]), j = k >= 0 ? EF.j[k] : -1;
+    if (j !== S.hover) { S.hover = j; drawBarcodeMarks(); drawBundleHover(); }
+    if (k >= 0) showTip(embTip(EF, k), ev.clientX, ev.clientY); else hideTip();
+  });
+  ov.addEventListener("pointerup", ev => {
+    if (!down) return;
+    const d = down, drag = EM.drag; down = null; EM.drag = null;
+    if (d.moved && drag && drag.pts.length >= 3) { embLassoDone(drag.pts); return; }
+    const p = pos(ev), k = embHit(p[0], p[1]);
+    if (k >= 0) embSelect(embFam().j[k]);
+    else if (S.sel >= 0) { S.sel = -1; renderDetail(); drawBarcodeMarks(); drawBundleHover(); }
+    else drawEmbedMarks();
+  });
+  ov.addEventListener("pointercancel", () => { down = null; EM.drag = null; drawEmbedMarks(); });
+  ov.addEventListener("pointerleave", () => { if (down) return; hideTip(); if (S.hover >= 0) { S.hover = -1; drawBarcodeMarks(); drawBundleHover(); } });
+  ov.addEventListener("dblclick", ev => {
+    const p = pos(ev), k = embHit(p[0], p[1]); if (k < 0) return;
+    const EF = embFam(), j = EF.j[k], e = FR.eid[j]; embSelect(j); hideTip();
+    const nn = EM.nn && EM.nn.j === j && EM.nn.list ? EM.nn : null;
+    openEpisode(e, j, nn ? [e].concat(nn.list.map(it => FR.eid[it.j])) : null);
+  });
+}
+// '비슷한 시연': 지도 좌표가 아니라 원래 108차원(경로 36점 × xyz, mm) 거리로 찾고, 지도에서의 순위와 비교
+// Missing = 원래 k-NN인데 지도 순위가 기준(thr)보다 뒤, False = 지도 k-NN인데 원래 순위가 기준보다 뒤 (순위 = 더 가까운 점 수 + 1)
+function embComputeNN(EF, k0) {
+  const K = EMB.k, scope = S.e.scope === "set" && LAST.mask ? LAST.mask.m : null, NA = NAP * 3, NB = FR.aft ? NAF * 3 : 0;
+  const n = EF.n, ok = new Uint8Array(n);
+  let nScope = 0; for (let k = 0; k < n; k++) if (k !== k0 && (!scope || scope[FR.eid[EF.j[k]]])) { ok[k] = 1; nScope++; }
+  const thr = Math.max(5 * K, Math.round(0.005 * nScope));
+  const j0 = EF.j[k0], a0 = j0 * NA, b0 = j0 * NB, dH = new Float64Array(n), d2 = new Float64Array(n);
+  const xy = EF.P[S.e.proj].xy, x0 = xy[k0 * 2], y0 = xy[k0 * 2 + 1];
+  for (let k = 0; k < n; k++) {
+    if (!ok[k]) continue;
+    const j = EF.j[k], a = j * NA; let s = 0;
+    for (let d = 0; d < NA; d++) { const t = FR.app[a + d] - FR.app[a0 + d]; s += t * t; }
+    if (NB) { const b = j * NB; for (let d = 0; d < NB; d++) { const t = FR.aft[b + d] - FR.aft[b0 + d]; s += t * t; } }
+    dH[k] = s; const dx = xy[k * 2] - x0, dy = xy[k * 2 + 1] - y0; d2[k] = dx * dx + dy * dy;
+  }
+  const topK = dist => { const bd = new Float64Array(K).fill(Infinity), bk = new Int32Array(K).fill(-1); for (let k = 0; k < n; k++) { if (!ok[k] || dist[k] >= bd[K - 1]) continue; let p = K - 1; while (p > 0 && bd[p - 1] > dist[k]) { bd[p] = bd[p - 1]; bk[p] = bk[p - 1]; p--; } bd[p] = dist[k]; bk[p] = k; } return bk; };
+  const rankIn = (dist, k) => { let r = 1; const v = dist[k]; for (let t = 0; t < n; t++) if (ok[t] && dist[t] < v) r++; return r; };
+  const hiK = topK(dH), loK = topK(d2), hi = new Set(hiK), npt = NAP + (NB ? NAF : 0), list = [];
+  for (const k of hiK) { if (k < 0) continue; const r2 = rankIn(d2, k); list.push({ k, j: EF.j[k], d: Math.sqrt(dH[k] / npt) / 10, rank2: r2, miss: r2 > thr }); }
+  const fals = []; for (const k of loK) if (k >= 0 && !hi.has(k) && rankIn(dH, k) > thr) fals.push(k);
+  return { j: j0, k0, list, fals, thr };
+}
+function embSyncNN() {
+  const EF = embFam(), key = [S.sel, AF, S.e.proj, S.e.scope, EM.rid].join(":");
+  if (key === EM.nnKey) return;
+  EM.nnKey = key; EM.nn = null;
+  if (EF && S.sel >= 0 && FR.fam[S.sel] === AF) { const k0 = EF.idx[S.sel]; EM.nn = k0 >= 0 ? embComputeNN(EF, k0) : { j: S.sel, k0: -1 }; }
+  renderEmbNN();
+}
+function drawEmbedMarks() {
+  if (!EM.ov || !EM.X || EM.anim || EM.fam !== AF) return;
+  const EF = embFam(); if (!EF) return;
+  embSyncNN();
+  const ctx = setupCanvas(EM.ov, EM.W, EM.H); ctx.clearRect(0, 0, EM.W, EM.H);
+  const X = EM.X, Y = EM.Y, r0 = EM.r, panel = css("--panel"), ink = css("--ink");
+  const ring = (k, rad, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(X[k], Y[k], rad, 0, 6.2832); ctx.stroke(); };
+  const halo = (k, rad, col, lw) => { ring(k, rad, panel, lw + 2.2); ring(k, rad, col, lw); };
+  const nn = EM.nn;
+  if (nn && nn.k0 >= 0) {
+    const x0 = X[nn.k0], y0 = Y[nn.k0], miss = css("--emb-miss");
+    for (const k of nn.fals) halo(k, r0 + 3.2, css("--emb-false"), 1.6);
+    ctx.lineWidth = 1.4;
+    for (const it of nn.list) { ctx.strokeStyle = it.miss ? miss : rgba(ink, 0.5); ctx.setLineDash(it.miss ? [5, 3] : []); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(X[it.k], Y[it.k]); ctx.stroke(); }
+    ctx.setLineDash([]);
+    for (const it of nn.list) halo(it.k, r0 + 2.4, it.miss ? miss : ink, 1.7);
+    halo(nn.k0, r0 + 5, ink, 2.4);
+  } else if (S.sel >= 0) { const k = EF.idx[S.sel]; if (k >= 0) halo(k, r0 + 5, ink, 2.4); }
+  if (S.hover >= 0) { const k = EF.idx[S.hover]; if (k >= 0) halo(k, r0 + 4, css("--hl"), 2.2); }
+  if (EM.drag && EM.drag.pts.length > 2) {
+    const pts = EM.drag.pts; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath();
+    ctx.fillStyle = rgba(css("--accent"), 0.08); ctx.fill(); ctx.setLineDash([5, 4]); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function renderEmbNN() {
+  const box = $("emb-nn"); if (!box || !EMB) return;
+  const nn = EM.nn, K = EMB.k, keep = keepMasks(), m = LAST.mask ? LAST.mask.m : null;
+  const scopeSel = `<span class="ctl"><label for="emb-scope">찾는 범위</label><select id="emb-scope"><option value="all"${S.e.scope === "all" ? " selected" : ""}>${esc(famLabel(AF))} 지도 전체</option><option value="set"${S.e.scope === "set" ? " selected" : ""}>탐색 집합 안</option></select></span>`;
+  let html = "";
+  if (!nn) html = `<h3>비슷한 시연 · 원래 ${EMB.dims}차원 거리 기준</h3><p class="note">지도에서 점을 누르면, 그 시연과 궤적이 가장 비슷한 시연 ${K}개를 지도 좌표가 아니라 원래 ${EMB.dims}차원 거리로 찾아요. 지도에서 멀리 놓인 이웃(Missing, 초록 점선)과 지도에서만 가까운 시연(False, 보라 테두리)도 함께 보여 줘요. barcode나 궤적에서 고른 시연도 여기 나와요.</p><div class="toolbar">${scopeSel}</div>`;
+  else if (nn.k0 < 0) html = `<h3>episode ${FR.eid[nn.j]}</h3><p class="note">이 시연은 잡는(접촉) 지점이 없어 경로를 맞출 수 없어서 지도와 '비슷한 시연'에서 빠졌어요.</p>`;
+  else {
+    const e0 = FR.eid[nn.j], ids = [e0].concat(nn.list.map(it => FR.eid[it.j])), nMiss = nn.list.filter(it => it.miss).length;
+    const rows = nn.list.map((it, r) => {
+      const e = FR.eid[it.j], pills = [];
+      if (it.miss) pills.push(`<span class="pill miss">지도에서는 멀리 (Missing)</span>`);
+      if (m && !m[e]) pills.push(`<span class="pill out">탐색 집합 밖</span>`);
+      else if (!keep.x[e]) pills.push(`<span class="pill drop">직접 제거함</span>`);
+      else if (!keep.all[e]) pills.push(`<span class="pill drop">필터로 지워짐</span>`);
+      return `<li><button type="button" class="nn-row" data-j="${it.j}"><span class="rk">${r + 1}</span><span class="ep">episode ${e}${hasVid(e) ? ' <span class="vid-badge">▶</span>' : ""}<small> · ${esc(AX.site.names[E.site[e]])} · ${E.succ[e] === 1 ? "성공" : E.succ[e] === 0 ? "실패" : "미상"}</small></span><span class="dv">${it.d.toFixed(1)} cm<small${it.miss ? ' class="miss"' : ""}>지도 ${fmtN(it.rank2)}위</small></span>${pills.length ? `<span class="tg">${pills.join("")}</span>` : ""}</button></li>`;
+    }).join("");
+    html = `<h3>episode ${e0}${hasVid(e0) ? ' <span class="vid-badge">▶ 영상</span>' : ""}와 비슷한 시연 ${nn.list.length}개</h3>
+      <p class="note">“${esc(trunc(D.instr[E.ins[e0]] || "지시문 없음", 80))}” · 거리 = 경로 ${NAP + NAF}점 사이 평균 차이 (원래 ${EMB.dims}차원)</p>
+      <div class="toolbar">${scopeSel}</div>
+      <ol class="nn-list">${rows}</ol>
+      <p class="note">'지도 n위' = 지도에서 이 시연보다 가까운 점 수 + 1. ${nMiss ? `${nMiss}개는 원래 가까운데 지도 순위가 ${fmtN(nn.thr)}위 밖이에요 (Missing, 초록 점선: 지도에서 멀리 놓였거나 다른 점에 묻힘). ` : `모두 지도에서도 ${fmtN(nn.thr)}위 안에 있어요. `}${nn.fals.length ? `지도에서는 가장 가까운 ${K}개 안인데 원래 순위가 ${fmtN(nn.thr)}위 밖인 시연 ${nn.fals.length}개는 보라 테두리예요 (False).` : ""}</p>
+      <div class="toolbar"><button type="button" class="btn" id="nn-open">상세·영상으로 넘겨 보기</button><button type="button" class="btn" id="nn-set">이 ${ids.length}개를 탐색 집합으로</button><button type="button" class="btn danger" id="nn-excl">${ids.length}개 모두 내보내기에서 빼기</button></div>`;
+    box.innerHTML = html;
+    for (const b of box.querySelectorAll(".nn-row")) {
+      const j = +b.dataset.j;
+      b.addEventListener("mouseenter", () => { S.hover = j; drawBarcodeMarks(); drawBundleHover(); });
+      b.addEventListener("mouseleave", () => { S.hover = -1; drawBarcodeMarks(); drawBundleHover(); });
+      b.addEventListener("focus", () => { S.hover = j; drawBarcodeMarks(); drawBundleHover(); });
+      b.addEventListener("blur", () => { S.hover = -1; drawBarcodeMarks(); drawBundleHover(); });
+      b.addEventListener("click", () => { S.hover = -1; embSelect(j); });
+    }
+    $("nn-open").addEventListener("click", () => openEpisode(e0, nn.j, ids));
+    $("nn-set").addEventListener("click", () => { const mm = new Uint8Array(N); for (const e of ids) mm[e] = 1; S.f.map = { m: mm, n: ids.length, fam: AF, label: `episode ${e0}와 비슷한 시연` }; S.f.group = null; render(); });
+    $("nn-excl").addEventListener("click", () => { for (const e of ids) S.excl.add(e); render(); });
+  }
+  if (nn && nn.k0 >= 0) { /* 위에서 이미 그림 */ } else box.innerHTML = html;
+  const sel = $("emb-scope"); if (sel) sel.addEventListener("change", ev => { S.e.scope = ev.target.value; EM.nnKey = ""; drawEmbedMarks(); });
+}
+function renderEmbRel(EF) {
+  const t = EF.P.tsne.sc, p = EF.P.pca.sc, cur = S.e.proj, f = v => v == null ? "-" : v.toFixed(3);
+  const td = (k, v) => `<td${cur === k ? ' class="cur"' : ""}>${f(v)}</td>`;
+  const evr = p.evr ? (100 * (p.evr[0] + p.evr[1])).toFixed(0) : "-";
+  $("emb-rel").innerHTML = `<h3>이 지도를 얼마나 믿을 수 있나</h3>
+    <table class="rel-table"><thead><tr><th>${esc(famLabel(AF))} · k = ${EMB.k}</th><th${cur === "tsne" ? ' class="cur"' : ""}>t-SNE</th><th${cur === "pca" ? ' class="cur"' : ""}>PCA</th></tr></thead><tbody>
+    <tr><td>Trustworthiness<small>지도 이웃이 진짜 이웃인가 (False 적음)</small></td>${td("tsne", t.T)}${td("pca", p.T)}</tr>
+    <tr><td>Continuity<small>진짜 이웃이 지도에서도 이웃인가 (Missing 적음)</small></td>${td("tsne", t.C)}${td("pca", p.C)}</tr>
+    <tr><td>거리 순위 상관 ρ<small>전체 거리 순서를 지키나 (global)</small></td>${td("tsne", t.rho)}${td("pca", p.rho)}</tr>
+    </tbody></table>
+    <ul class="rel-use"><li><b>t-SNE</b>로 읽을 것: 군집, 이상 시연, 가까운 이웃. 군집 사이 거리·군집 크기·밀도는 읽지 않아요.</li><li><b>PCA</b>로 읽을 것: 전체 퍼짐과 군집 사이 거리 (PC1·PC2가 분산의 ${evr}%). 가까운 이웃은 많이 겹쳐요.</li></ul>
+    <p class="note">1에 가까울수록 좋아요. 과제에 맞춰 투영을 고르는 기준은 Jeon et al., “Stop Misusing t-SNE and UMAP for Visual Analytics” (IEEE VIS 2026)를 따랐어요.</p>`;
+}
+function initEmbedControls() {
+  fillSelect($("emb-color"), Object.entries(EMB_COLORS), S.e.color);
+  fillSelect($("emb-fam"), [["auto", "자동"]].concat(FAMS.map((f, i) => [String(i), `${f.label} (${fmtN(f.n)})`])), S.a.fam);
+  $("emb-color").addEventListener("change", e => { S.e.color = e.target.value; render(); });
+  $("emb-fam").addEventListener("change", e => { S.a.fam = e.target.value; S.f.group = null; S.f.map = null; S.sel = -1; render(); });
+  $("emb-proj").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.disabled) return; S.e.proj = b.dataset.v; render(); });
 }
 
 // ------------------------------------------------------------------ 시연 상세 팝업 (영상·barcode·궤적 동기화)
@@ -2077,13 +2550,15 @@ function scheduleRender() { if (rafId) return; rafId = requestAnimationFrame(() 
 function render() {
   const base = baseMask(new Set());
   const af = chooseFam(base);
-  if (af !== AF) { AF = af; frameOf = FOF[AF]; S.f.group = null; S.sel = -1; }
-  $("a-fam").value = S.a.fam;
+  if (af !== AF) { AF = af; frameOf = FOF[AF]; S.f.group = null; S.sel = -1; if (S.f.map && S.f.map.fam !== AF) { S.f.map = null; return render(); } }
+  $("a-fam").value = S.a.fam; $("emb-fam").value = S.a.fam;
   cluster(base);
   if (S.f.group !== null && !CL.groups[S.f.group]) S.f.group = null;
   const m = base.slice();
   if (S.f.group !== null) for (let i = 0; i < N; i++) if (m[i]) { const j = frameOf[i]; if (j < 0 || CL.gOf[j] !== S.f.group) m[i] = 0; }
-  if (S.sel >= 0 && (FR.fam[S.sel] !== AF || !m[FR.eid[S.sel]])) S.sel = -1;
+  LAST.baseNoMap = S.f.map ? baseMask(new Set(["map"])) : base;      // 올가미로 다시 고를 수 있는 시연 (이전 올가미 제외)
+  const onMap = S.sel >= 0 && EMB && EMB.fams[AF] && EMB.fams[AF].idx[S.sel] >= 0;   // 지도에서 고른 시연은 탐색 집합 밖이어도 유지
+  if (S.sel >= 0 && (FR.fam[S.sel] !== AF || (!m[FR.eid[S.sel]] && !onMap))) S.sel = -1;
   const keep = keepMasks();
   const fm = new Uint8Array(N), pc = new Uint8Array(N);
   let n = 0, nf = 0, np = 0;
@@ -2097,6 +2572,7 @@ function render() {
   computeOutliers(final);
   renderBarcode(mask, final, res);
   renderBundle(final);
+  renderEmbed(mask, final, res);
   renderDetail();
   renderExport(final);
   cmpControls();
@@ -2107,6 +2583,7 @@ function initFoot() {
   $("foot").innerHTML = `<p>데이터: ${esc(D.meta.dataset)} · episode ${fmtN(N)}개 · 서로 다른 지시문 ${fmtN(D.meta.instructions)}개 · barcode·궤적: ${FAMS.map(f => `${esc(f.label)} ${fmtN(f.n)}개 (${esc(f.desc)})`).join(", ")} · 외부 카메라 자세: 전체 episode (서로 다른 카메라 ${fmtN(D.meta.cameras || 0)}대) · 데모 영상: ${fmtN(VID.eids.length)}개 시연 (외부 카메라 1·2, 손목 카메라) · 만든 날 ${esc(D.meta.generated)}</p>` +
     `<p>정지: 속도 ${p.v_idle} m/s 미만이 ${p.min_idle_s}초 이상. 대기: 시작 위치에서 2 cm 벗어나기 전이나 마지막 위치 2 cm 안으로 들어온 뒤의 정지. gripper 닫힘: ${p.close_on} 위로 올라가면 닫힘, ${p.close_off} 아래로 내려가면 열림. 경로 효율: 시작·잡기·놓기·끝 지점 사이 직선 거리 ÷ 실제 경로 길이.</p>` +
     `<p>조건 조합 필터의 규칙은 추가할 때의 기준값으로 고정돼요 (예: '경로 효율 하위 30%'는 그때의 경계값 이하를 지움). 점수가 없는 시연은 지우지 않아요. 카메라 시점 필터는 외부 카메라 위치(3차원 거리)와 광축 방향(각도)으로 판단해요.</p>` +
+    (EMB ? `<p>시연 지도: 잡는 지점에 맞춘 경로 ${NAP + NAF}점의 x·y·z (${EMB.dims}차원, m, 표준화 안 함)를 궤적 종류마다 t-SNE (${esc(EMB.params.library || "scikit-learn")}, perplexity ${EMB.params.perplexity}, PCA 초기화, seed ${EMB.params.seed})와 PCA로 2차원에 놓았어요. t-SNE는 PCA 지도에 회전·뒤집기만 맞췄어요. 신뢰도는 k = ${EMB.k} 이웃으로 계산한 Trustworthiness·Continuity (Venna & Kaski 2001)와 표본 2,000개 점 쌍의 거리 순위 상관(Spearman ρ)이고, 점별 왜곡 색은 CheckViz (Lespinats & Aupetit 2011)처럼 False·Missing neighbor를 나눠 보여 줘요. '비슷한 시연'은 지도 좌표가 아니라 원래 ${EMB.dims}차원 거리로 찾아요 (거리는 경로 점 사이 평균 차이).</p>` : "") +
     `<p>장소 이름 중 주소처럼 보이는 ${D.meta.masked_sites}곳은 '비공개 장소 n'으로 바꿨어요. 장소 이름은 원본 그대로라 같은 곳이 다르게 적힌 경우도 있어요 (예: 대소문자 차이).</p>` +
     `<p>출처: <a href="https://arxiv.org/abs/2403.12945" target="_blank" rel="noopener">DROID</a> (Khazatsky et al., RSS 2024), CC BY 4.0. 이 페이지의 지시문·지표·상태 구간·궤적·영상 클립은 원본을 DROIDScope 팀이 가공한 값이에요. 코드: <a href="https://github.com/GeunYoung-Heo/DROIDScope" target="_blank" rel="noopener">github.com/GeunYoung-Heo/DROIDScope</a></p>`;
 }
@@ -2114,9 +2591,9 @@ function initFoot() {
 function initStepNav() {
   const links = [...document.querySelectorAll("#stepnav a")];
   const io = new IntersectionObserver(ents => {
-    for (const en of ents) if (en.isIntersecting) links.forEach(a => a.setAttribute("aria-current", String(a.dataset.step === en.target.id)));
+    for (const en of ents) if (en.isIntersecting) links.forEach(a => a.setAttribute("aria-current", String(a.dataset.step === en.target.id || a.dataset.alt === en.target.id)));
   }, { rootMargin: "-130px 0px -55% 0px" });
-  links.forEach(a => { const s = $(a.dataset.step); if (s) io.observe(s); });
+  links.forEach(a => { for (const id of [a.dataset.step, a.dataset.alt]) { const s = id && $(id); if (s) io.observe(s); } });
   const xio = new IntersectionObserver(ents => { for (const en of ents) { xVisible = en.isIntersecting; if (xVisible) renderExportText(); } });
   xio.observe($("export"));
 }
@@ -2127,6 +2604,6 @@ const ro = new ResizeObserver(() => { const w = document.querySelector(".wrap").
 ro.observe(document.querySelector(".wrap"));
 const mq = window.matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", scheduleRender);
 new MutationObserver(scheduleRender).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-window.__droidscope = { S, render, openEpisode, LAST, keepMasks, CL: () => CL, AF: () => AF, BC: () => BC };
+window.__droidscope = { S, render, openEpisode, LAST, keepMasks, CL: () => CL, AF: () => AF, BC: () => BC, EMB, EM: () => EM, FR };
 })();
 </script>

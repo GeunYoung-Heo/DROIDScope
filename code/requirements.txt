@@ -5,3 +5,5 @@ pyarrow>=14
 huggingface_hub>=0.34
 hf_xet
 imageio-ffmpeg>=0.5   # make_video_clips.py (AV1 디코딩, H.264 인코딩)
+scipy>=1.10          # make_embedding.py
+scikit-learn>=1.5    # make_embedding.py (t-SNE·PCA·k-NN)
